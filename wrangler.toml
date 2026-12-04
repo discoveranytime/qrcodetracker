@@ -1,0 +1,24 @@
+name = "qrcodetracker"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# D1 database binding. Create it with:
+#   npx wrangler d1 create qrcodetracker-db
+# Then paste the returned database_id below and apply the schema:
+#   npx wrangler d1 execute qrcodetracker-db --file=./schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "qrcodetracker-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# Secrets (never commit these):
+#   npx wrangler secret put ADMIN_PASSWORD
+# The dashboard sends this value as `Authorization: Bearer <token>`.
+# Use a long random string, e.g. `openssl rand -hex 32`.
+#
+# Optional hardening: put the dashboard behind Cloudflare Access
+# (Zero Trust) so only you can open it at all. See README.md.
+
+# Optional: serve the dashboard from the Worker too (not required —
+# GitHub Pages is the recommended host). If you enable this, add a
+# [assets] binding or a static route in src/index.js.

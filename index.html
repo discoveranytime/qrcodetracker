@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Tracker — Pushing P Community</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0f1115; --bg2:#14161c; --card:#1a1d24; --card2:#20242e; --line:#262a33;
+  --text:#e5e7eb; --muted:#9aa3b2; --accent:#fb923c; --accent-dim:#c2410c;
+  --cyan:#22d3ee; --violet:#8b5cf6; --green:#34d399; --red:#f87171; --amber:#fbbf24;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.5}
+a{color:var(--accent)}
+h1{font-size:22px;margin:0}
+h2{font-size:18px;margin:0 0 10px}
+h3{font-size:15px;margin:18px 0 8px;color:var(--accent)}
+.muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
+header.top{position:sticky;top:0;z-index:50;background:rgba(15,17,21,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top-inner{max-width:1240px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#fb923c,#f59e0b);display:flex;align-items:center;justify-content:center;font-weight:900;color:#1a1206;font-size:18px}
+.brand small{display:block;color:var(--muted);font-size:12px}
+.mode-pill{margin-left:auto;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line)}
+.mode-demo{background:#fbbf2415;color:var(--amber);border-color:#fbbf2455}
+.mode-live{background:#34d39915;color:var(--green);border-color:#34d39955}
+.banner{max-width:1240px;margin:12px auto 0;padding:10px 14px;border-radius:var(--radius);font-size:13px;display:none}
+.banner.show{display:block}
+.banner.demo{background:#fbbf2412;border:1px solid #fbbf2444;color:#fde68a}
+.banner.live{background:#34d39910;border:1px solid #34d39944;color:#a7f3d0}
+.banner.err{background:#f8717112;border:1px solid #f8717144;color:#fecaca}
+nav.tabs{max-width:1240px;margin:14px auto 0;padding:0 18px;display:flex;gap:8px;flex-wrap:wrap}
+nav.tabs button{background:var(--card);border:1px solid var(--line);color:var(--muted);padding:9px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:600}
+nav.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1206}
+nav.tabs button:hover{border-color:var(--accent)}
+main{max-width:1240px;margin:0 auto;padding:18px}
+section.tab{display:none}
+section.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.stat .num{font-size:30px;font-weight:800;line-height:1.1}
+.stat .lbl{color:var(--muted);font-size:13px;margin-top:4px}
+.stat .sub{font-size:12px;color:var(--muted);margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+tr:hover td{background:#ffffff06}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.b-active{background:#34d39918;color:var(--green)} .b-paused{background:#fbbf2418;color:var(--amber)}
+.b-bot{background:#f8717118;color:var(--red)} .b-manual{background:#8b5cf618;color:#c4b5fd}
+.b-measured{background:#22d3ee18;color:var(--cyan)}
+button,.btn{background:var(--accent);color:#1a1206;border:0;border-radius:9px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+button:hover,.btn:hover{filter:brightness(1.08)}
+button.ghost,.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.danger{background:#7f1d1d;color:#fecaca}
+button.sm{padding:5px 10px;font-size:13px}
+input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 11px;font:inherit}
+input[type=color]{padding:2px;height:38px;cursor:pointer}
+input[type=checkbox]{width:auto}
+input[type=range]{padding:0}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 4px}
+.field{margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row .field{flex:1;min-width:140px}
+pre.code{background:#0b0d10;border:1px solid var(--line);border-radius:9px;padding:12px;overflow:auto;font-size:13px}
+.callout{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;padding:12px 14px;background:#fb923c0d;margin:12px 0;font-size:14px}
+.callout.warn{border-left-color:var(--amber);background:#fbbf240d}
+.callout.info{border-left-color:var(--cyan);background:#22d3ee0d}
+canvas.qr{max-width:100%;height:auto;display:block;background:transparent}
+.qr-stage{background:#fff;border-radius:12px;padding:18px;display:flex;align-items:center;justify-content:center;min-height:340px}
+.qr-stage.transparent{background:repeating-conic-gradient(#2a2e38 0% 25%, #1a1d24 0% 50%) 0 0/24px 24px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.funnel-step{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.funnel-step:last-child{border-bottom:0}
+.funnel-bar{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--accent),#f59e0b);min-width:4px}
+footer{max-width:1240px;margin:0 auto;padding:24px 18px 40px;color:var(--muted);font-size:13px}
+.libwarn{background:#f8717115;border:1px solid #f8717155;color:#fecaca;border-radius:9px;padding:10px 12px;margin:12px 0;font-size:13px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand"><div class="mark">P</div><div><h1>QR Tracker</h1><small>Pushing P Community · door-to-door analytics</small></div></div>
+    <span id="modePill" class="mode-pill mode-demo">DEMO · local data</span>
+  </div>
+</header>
+<div id="modeBanner" class="banner demo show"></div>
+<div id="libWarn"></div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="overview" class="on">Overview</button>
+  <button data-tab="campaigns">Campaigns</button>
+  <button data-tab="designer">QR Designer</button>
+  <button data-tab="analytics">Analytics</button>
+  <button data-tab="customers">Customers &amp; Sales</button>
+  <button data-tab="distribution">Distribution</button>
+  <button data-tab="settings">Settings</button>
+</nav>
+
+<main>
+<!-- ================= OVERVIEW ================= -->
+<section class="tab on" id="tab-overview">
+  <div class="grid g4" id="overviewStats"></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2>Scans over time</h2>
+      <div class="row" style="gap:6px">
+        <button class="ghost sm ts-btn on" data-gran="daily">Daily</button>
+        <button class="ghost sm ts-btn" data-gran="weekly">Weekly</button>
+        <button class="ghost sm ts-btn" data-gran="monthly">Monthly</button>
+      </div>
+    </div>
+    <div style="height:280px"><canvas id="chartScans"></canvas></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h2>Scans by neighborhood</h2><div style="height:260px"><canvas id="chartNb"></canvas></div></div>
+    <div class="card"><h2>Scans by campaign</h2><div style="height:260px"><canvas id="chartCamp"></canvas></div></div>
+  </div>
+  <div class="card"><h2>Recent scans</h2><div id="recentScans"></div></div>
+</section>
+
+<!-- ================= CAMPAIGNS ================= -->
+<section class="tab" id="tab-campaigns">
+  <div class="card">
+    <h2>New campaign</h2>
+    <form id="campaignForm">
+      <div class="row">
+        <div class="field"><label>Campaign name *</label><input id="cfName" required placeholder="e.g. Spring Push — Malton"></div>
+        <div class="field"><label>Neighborhood</label><input id="cfNb" placeholder="e.g. Malton"></div>
+        <div class="field"><label>Destination (final URL)</label><input id="cfDest" placeholder="https://www.skool.com/pushingp/about"></div>
+      </div>
+      <div class="field"><label>Notes</label><input id="cfNotes" placeholder="Optional notes"></div>
+      <button type="submit">Create campaign</button>
+      <span class="muted small" id="cfMsg"></span>
+    </form>
+  </div>
+  <div class="card"><h2>Campaigns</h2><div id="campaignTable"></div></div>
+  <div class="card"><h2>Tracking links (QR codes)</h2>
+    <div class="callout info">Each link has a permanent short code. The printed QR encodes <b>https://&lt;your-worker&gt;/r/<span style="color:var(--accent)">CODE</span></b>. Editing a link's destination never changes its code, so printed door hangers keep working.</div>
+    <div class="row">
+      <div class="field"><label>Campaign</label><select id="linkCamp"></select></div>
+      <div class="field"><label>Neighborhood</label><input id="linkNb" placeholder="e.g. Malton"></div>
+      <div class="field"><label>Distribution date</label><input id="linkDate" type="date"></div>
+      <div class="field"><label>&nbsp;</label><button id="linkCreate" type="button">Create link</button></div>
+    </div>
+    <div id="linkTable"></div>
+  </div>
+</section>
+
+<!-- ================= QR DESIGNER ================= -->
+<section class="tab" id="tab-designer">
+  <div class="grid" style="grid-template-columns:340px 1fr">
+    <div>
+      <div class="card">
+        <h2>Tracking link</h2>
+        <div class="field"><label>Link (campaign / neighborhood)</label><select id="qrLink"></select></div>
+        <div class="field"><label>Tracking URL (this is what the QR encodes)</label>
+          <div class="row"><input id="qrUrl" readonly style="flex:1"><button class="ghost sm" id="qrCopy" type="button">Copy</button></div>
+        </div>
+        <div class="field"><label>Change destination (keeps the same printed QR)</label>
+          <div class="row"><input id="qrDest" style="flex:1" placeholder="https://www.skool.com/pushingp/about"><button class="ghost sm" id="qrDestSave" type="button">Save</button></div>
+          <div class="tiny muted">Editing the destination updates the link row. The short code and the printed QR never change.</div>
+        </div>
+        <div class="callout warn" id="qrDirectWarn" style="display:none">You are encoding the final destination directly. Use the tracking URL above instead, or scans will not be recorded.</div>
+      </div>
+
+      <div class="card">
+        <h2>Colors</h2>
+        <div class="row">
+          <div class="field"><label>Foreground</label><input type="color" id="dFg" value="#000000"></div>
+          <div class="field"><label>Background</label><input type="color" id="dBg" value="#ffffff"></div>
+        </div>
+        <div class="field"><label><input type="checkbox" id="dTransparent"> Transparent background</label></div>
+        <div class="field"><label><input type="checkbox" id="dGradient"> Gradient foreground</label></div>
+        <div id="gradControls" style="display:none">
+          <div class="row">
+            <div class="field"><label>Gradient from</label><input type="color" id="dGrad1" value="#fb923c"></div>
+            <div class="field"><label>Gradient to</label><input type="color" id="dGrad2" value="#8b5cf6"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label>Angle (°)</label><input type="range" id="dGradAngle" min="0" max="360" value="135"><span class="tiny muted" id="dGradAngleVal">135°</span></div>
+            <div class="field"><label>Type</label><select id="dGradType"><option value="linear">Linear</option><option value="radial">Radial</option></select></div>
+          </div>
+        </div>
+        <div id="contrastWarn" class="callout warn" style="display:none"></div>
+      </div>
+
+      <div class="card">
+        <h2>Modules &amp; eyes</h2>
+        <div class="field"><label>Module shape</label>
+          <select id="dModule"><option value="square">Square</option><option value="dots">Dots (circles)</option><option value="rounded">Rounded</option></select>
+        </div>
+        <div class="row">
+          <div class="field"><label>Eye outer shape</label>
+            <select id="dEyeOuter"><option value="square">Square</option><option value="rounded">Rounded</option><option value="circle">Circle</option></select>
+          </div>
+          <div class="field"><label>Eye inner shape</label>
+            <select id="dEyeInner"><option value="square">Square</option><option value="rounded">Rounded</option><option value="circle">Circle / dot</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Eye color</label><input type="color" id="dEyeColor" value="#000000"></div>
+          <div class="field"><label>Eyeball (inner) color</label><input type="color" id="dEyeInnerColor" value="#000000"></div>
+        </div>
+        <div class="field"><label><input type="checkbox" id="dEyeMatch" checked> Eyes match foreground color</label>
+          <div class="tiny muted">Uncheck to use the eye colors above.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Logo</h2>
+        <div class="field"><label>Upload logo / image</label><input type="file" id="dLogoFile" accept="image/*"></div>
+        <div class="field"><label>Logo size (<span id="dLogoSizeVal">20</span>% of QR width)</label>
+          <input type="range" id="dLogoSize" min="10" max="30" value="20"></div>
+        <div class="field"><label><input type="checkbox" id="dLogoBg" checked> White padding behind logo</label></div>
+        <button class="ghost sm" id="dLogoRemove" type="button">Remove logo</button>
+        <div class="tiny muted" id="dLogoNote">When a logo is set, error correction is forced to H so the code stays scannable. Logo is capped at 30% of QR width.</div>
+      </div>
+
+      <div class="card">
+        <h2>Error correction &amp; quiet zone</h2>
+        <div class="row">
+          <div class="field"><label>Error correction</label>
+            <select id="dEC"><option value="L">L — low (7%)</option><option value="M" selected>M — medium (15%)</option><option value="Q">Q — quartile (25%)</option><option value="H">H — high (30%)</option></select>
+          </div>
+          <div class="field"><label>Quiet zone (modules)</label>
+            <select id="dQuiet"><option value="2">2</option><option value="4" selected>4 (recommended)</option><option value="6">6</option><option value="8">8</option></select>
+          </div>
+        </div>
+        <div class="tiny muted">Quiet zone is the blank border around the code. Keep it at 4+ modules — scanners need it.</div>
+      </div>
+
+      <div class="card">
+        <h2>Templates</h2>
+        <div class="row">
+          <div class="field"><label>Template name</label><input id="tplName" placeholder="e.g. Orange brand"></div>
+          <div class="field"><label>&nbsp;</label><button id="tplSave" type="button">Save current design</button></div>
+        </div>
+        <div class="field"><label>Saved templates</label><select id="tplList"></select></div>
+        <div class="row">
+          <button class="ghost sm" id="tplApply" type="button">Apply</button>
+          <button class="ghost sm" id="tplDup" type="button">Duplicate</button>
+          <button class="danger sm" id="tplDel" type="button">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Live preview</h2>
+        <div class="qr-stage" id="qrStage"><canvas id="qrCanvas" class="qr" width="640" height="640"></canvas></div>
+        <div class="row" style="margin-top:12px">
+          <div class="field"><label>Export resolution (PNG)</label>
+            <select id="expRes"><option value="512">512 px</option><option value="1024" selected>1024 px</option><option value="2048">2048 px</option><option value="4096">4096 px (print)</option></select>
+          </div>
+          <div class="field"><label>PDF page size</label>
+            <select id="expPdf"><option value="a6">A6</option><option value="a5">A5</option><option value="a4" selected>A4</option><option value="letter">Letter</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <button id="expPng" type="button">Download PNG</button>
+          <button id="expSvg" type="button" class="ghost">Download SVG</button>
+          <button id="expPdfBtn" type="button" class="ghost">Download PDF</button>
+          <span class="muted small" id="expMsg"></span>
+        </div>
+        <div class="callout info">
+          <b>Test before you print.</b> Open your phone camera and point it at the preview — it should open the tracking URL (your Worker /r/… address), not Skool directly.
+          Print at <b>≥ 2 cm</b> wide for short tracking URLs. Keep contrast high, keep the quiet zone clear, and never let the logo cover more than 30% of the code.
+        </div>
+        <div class="tiny muted">Every exported QR encodes the permanent tracking URL, never the final destination directly. If you change a link's destination later, already-printed QR codes keep working.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ANALYTICS ================= -->
+<section class="tab" id="tab-analytics">
+  <div class="grid g2">
+    <div class="card"><h2>Distribution</h2><div id="anDist"></div></div>
+    <div class="card"><h2>Engagement</h2><div id="anEng"></div></div>
+  </div>
+  <div class="card"><h2>Conversion funnel</h2>
+    <div class="tiny muted">Stages marked <span class="badge b-measured">measured</span> come from scan logs. Stages marked <span class="badge b-manual">manual</span> come from customers you entered. A stage with no data shows "—" and is never invented.</div>
+    <div id="anFunnel" style="margin-top:10px"></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h2>Revenue</h2><div id="anRev"></div></div>
+    <div class="card"><h2>Profit (revenue ≠ profit)</h2>
+      <div class="field"><label>Additional monthly operating expenses ($)</label><input type="number" id="opEx" min="0" step="1" value="0"></div>
+      <div id="anProfit"></div>
+      <div class="tiny muted">Net profit = attributed revenue − advertising spend − operating expenses. Enter expenses above to see it.</div>
+    </div>
+  </div>
+  <div class="card"><h2>Side-by-side comparison</h2>
+    <div class="row"><div class="field"><label>Compare by</label><select id="cmpBy"><option value="neighborhood">Neighborhood</option><option value="campaign">Campaign</option></select></div></div>
+    <div id="anCompare" style="overflow:auto"></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h2>Members over time</h2><div style="height:240px"><canvas id="chartMembers"></canvas></div></div>
+    <div class="card"><h2>Revenue growth</h2><div style="height:240px"><canvas id="chartRevenue"></canvas></div></div>
+    <div class="card"><h2>Conversion by neighborhood</h2><div style="height:240px"><canvas id="chartConvNb"></canvas></div></div>
+    <div class="card"><h2>CAC by campaign</h2><div style="height:240px"><canvas id="chartCac"></canvas></div></div>
+  </div>
+  <div class="card"><h2>Insights &amp; recommendations</h2><div id="anInsights"></div></div>
+  <div class="card"><h2>Formulas used</h2>
+    <pre class="code">Scan rate                  = QR scans ÷ door hangers distributed × 100
+Visitor → member         = new members ÷ unique visitors × 100
+Member → customer        = paying customers ÷ new members × 100
+Overall conversion       = paying customers ÷ door hangers distributed × 100
+CAC                      = total advertising spend ÷ new paying customers
+MRR                      = Σ active monthly subscription revenue
+ROAS                     = attributed revenue ÷ advertising spend
+Revenue / 100 hangers    = attributed revenue ÷ door hangers distributed × 100
+LTV (estimate)           = avg monthly price ÷ churn rate
+Churn rate               = cancelled customers ÷ all customers
+Net profit               = attributed revenue − ad spend − operating expenses</pre>
+    <div class="tiny muted">Attribution: a member is attributed to a neighborhood/campaign only when you recorded it on the customer. Scans and members are never auto-linked — a scan does not prove a signup came from that QR code. Use the attribution window note on each customer if a purchase came weeks after the scan.</div>
+  </div>
+</section>
+
+<!-- ================= CUSTOMERS & SALES ================= -->
+<section class="tab" id="tab-customers">
+  <div class="grid g2">
+    <div class="card">
+      <h2>Add customer</h2>
+      <form id="custForm">
+        <div class="row">
+          <div class="field"><label>Name *</label><input id="cuName" required placeholder="e.g. Jordan M."></div>
+          <div class="field"><label>Neighborhood</label><input id="cuNb" placeholder="e.g. Malton"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Campaign</label><select id="cuCamp"></select></div>
+          <div class="field"><label>Signup date</label><input id="cuDate" type="date"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Monthly subscription price ($)</label><input id="cuPrice" type="number" min="0" step="0.01" value="0"></div>
+          <div class="field"><label>Status</label><select id="cuStatus"><option value="active">Active</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></div>
+        </div>
+        <div class="field"><label>Notes (incl. attribution window, e.g. "signed up 3 weeks after scan")</label><input id="cuNotes" placeholder="Optional"></div>
+        <button type="submit">Add customer</button> <span class="muted small" id="cuMsg"></span>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Record a sale</h2>
+      <form id="saleForm">
+        <div class="field"><label>Customer</label><select id="saCust"></select></div>
+        <div class="row">
+          <div class="field"><label>Amount ($)</label><input id="saAmt" type="number" min="0" step="0.01" required></div>
+          <div class="field"><label>Date</label><input id="saDate" type="date"></div>
+        </div>
+        <div class="field"><label>Type</label><select id="saType"><option value="subscription">Subscription</option><option value="one-time">One-time</option><option value="refund">Refund (negative)</option></select></div>
+        <button type="submit">Record sale</button> <span class="muted small" id="saMsg"></span>
+      </form>
+    </div>
+  </div>
+  <div class="card"><h2>Customers</h2><div id="custTable"></div></div>
+  <div class="card"><h2>Sales</h2><div id="saleTable"></div></div>
+  <div class="card"><h2>Export</h2>
+    <div class="row">
+      <button class="ghost sm" data-exp="scans">Export scans CSV</button>
+      <button class="ghost sm" data-exp="customers">Export customers CSV</button>
+      <button class="ghost sm" data-exp="sales">Export sales CSV</button>
+      <button class="ghost sm" data-exp="distribution">Export distribution CSV</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DISTRIBUTION ================= -->
+<section class="tab" id="tab-distribution">
+  <div class="card">
+    <h2>Log distribution</h2>
+    <form id="distForm">
+      <div class="row">
+        <div class="field"><label>Campaign</label><select id="diCamp"></select></div>
+        <div class="field"><label>Neighborhood</label><input id="diNb" required placeholder="e.g. Malton"></div>
+        <div class="field"><label>Date</label><input id="diDate" type="date"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Printed</label><input id="diPrinted" type="number" min="0" value="0"></div>
+        <div class="field"><label>Distributed</label><input id="diDist" type="number" min="0" value="0"></div>
+        <div class="field"><label>Houses reached</label><input id="diHouses" type="number" min="0" value="0"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Print cost ($)</label><input id="diPrintCost" type="number" min="0" step="0.01" value="0"></div>
+        <div class="field"><label>Distribution cost / labor ($)</label><input id="diDistCost" type="number" min="0" step="0.01" value="0"></div>
+      </div>
+      <button type="submit">Log distribution</button> <span class="muted small" id="diMsg"></span>
+    </form>
+  </div>
+  <div class="card"><h2>Distribution log</h2><div id="distTable"></div><div id="distTotals" style="margin-top:10px"></div></div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="tab" id="tab-settings">
+  <div class="card">
+    <h2>Worker API (live tracking)</h2>
+    <div class="field"><label>Worker base URL (no trailing slash)</label><input id="setApiUrl" placeholder="https://qrcodetracker.<your-subdomain>.workers.dev"></div>
+    <div class="field"><label>Admin password / token</label><input id="setToken" type="password" placeholder="Stored in this browser only"></div>
+    <div class="row">
+      <button id="setSave" type="button">Save &amp; test connection</button>
+      <button class="ghost" id="setDisconnect" type="button">Disconnect (back to demo)</button>
+      <span class="muted small" id="setMsg"></span>
+    </div>
+    <div class="tiny muted">The token is stored in this browser's localStorage and sent as an Authorization header over HTTPS. It is never shown in plain text after saving. For extra protection, put this dashboard behind Cloudflare Access (see README).</div>
+  </div>
+  <div class="card">
+    <h2>Defaults</h2>
+    <div class="field"><label>Default destination for new campaigns/links</label><input id="setDest" value="https://www.skool.com/pushingp/about"></div>
+    <button id="setDestSave" type="button">Save default</button>
+  </div>
+  <div class="card">
+    <h2>Demo data</h2>
+    <p class="muted small">Load realistic sample campaigns, scans, customers and distribution so the whole dashboard is explorable before you deploy. Demo data lives only in this browser.</p>
+    <div class="row">
+      <button id="demoLoad" type="button">Load demo data</button>
+      <button class="danger" id="demoClear" type="button">Clear demo data</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Privacy &amp; bot filtering</h2>
+    <p class="small">Raw IP addresses are <b>never</b> stored. Each scan stores only a SHA-256 hash of (IP + User-Agent + UTC day), plus Cloudflare's country/region/city, device, browser and OS. No cookies are set. "Estimated unique visitors" counts distinct hashes — a visitor is counted once per day, and the same person on different days may count more than once. A scan is not a person, and a scan does not prove a signup came from that QR code.</p>
+    <p class="small">Bot filtering flags User-Agents matching common bots/crawlers and Cloudflare Bot Management scores below 30. Bot scans are stored but <b>excluded from stats by default</b>. Limitations: it cannot catch every bot, headless browsers can spoof a real User-Agent, and VPNs / iOS Private Relay / shared networks can inflate or deflate unique counts.</p>
+    <label><input type="checkbox" id="setShowBots"> Include bot scans in stats</label>
+  </div>
+</section>
+</main>
+
+<footer>
+  QR Tracker · self-hosted · Cloudflare Workers + D1 · Dashboard on GitHub Pages · No third-party QR subscription, no ads on redirect, no visitor login.
+  Tracking URLs are permanent and under your control — editing a link's destination never changes its printed QR code.
+</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   QR Tracker dashboard — single-file app
+   Data layer: `DB` talks to the Worker API when configured,
+   otherwise falls back to localStorage (demo/local mode).
+   ============================================================ */
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const DEFAULT_DEST = "https://www.skool.com/pushingp/about";
+const LS_PREFIX = "qrtracker.";
+const fmtMoney = (n) => "$" + (Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtNum = (n) => (Number(n) || 0).toLocaleString();
+const fmtPct = (n) => (n === null || n === undefined || !isFinite(n)) ? "—" : (Number(n).toFixed(1) + "%");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+/* ---------- library availability (CDN-safe) ---------- */
+const LIB = {
+  chart: typeof Chart !== "undefined",
+  qr: typeof qrcode !== "undefined",
+  pdf: typeof window.jspdf !== "undefined",
+};
+(function libCheck() {
+  const missing = [];
+  if (!LIB.chart) missing.push("Chart.js (charts will be hidden)");
+  if (!LIB.qr) missing.push("qrcode-generator (QR designer disabled)");
+  if (!LIB.pdf) missing.push("jsPDF (PDF export disabled)");
+  if (missing.length) {
+    $("#libWarn").innerHTML = '<div class="libwarn" style="max-width:1240px;margin:12px auto 0">Some libraries failed to load (offline or CDN blocked): ' +
+      esc(missing.join(" · ")) + ". The rest of the dashboard still works. Check your connection and refresh.</div>";
+  }
+})();
+
+/* ---------- settings / mode ---------- */
+const settings = {
+  get apiUrl() { return (localStorage.getItem(LS_PREFIX + "apiUrl") || "").replace(/\/$/, ""); },
+  set apiUrl(v) { localStorage.setItem(LS_PREFIX + "apiUrl", (v || "").replace(/\/$/, "")); },
+  get token() { return localStorage.getItem(LS_PREFIX + "token") || ""; },
+  set token(v) { localStorage.setItem(LS_PREFIX + "token", v || ""); },
+  get defaultDest() { return localStorage.getItem(LS_PREFIX + "defaultDest") || DEFAULT_DEST; },
+  set defaultDest(v) { localStorage.setItem(LS_PREFIX + "defaultDest", v || DEFAULT_DEST); },
+  get showBots() { return localStorage.getItem(LS_PREFIX + "showBots") === "1"; },
+  set showBots(v) { localStorage.setItem(LS_PREFIX + "showBots", v ? "1" : "0"); },
+  get demoLoaded() { return localStorage.getItem(LS_PREFIX + "demoLoaded") === "1"; },
+  set demoLoaded(v) { localStorage.setItem(LS_PREFIX + "demoLoaded", v ? "1" : "0"); },
+};
+let MODE = "demo"; // "demo" | "live"
+let API_OK = false;
+
+/* ---------- local data (demo/local mode) ---------- */
+const COLLECTIONS = ["campaigns", "links", "scans", "customers", "sales", "distribution", "templates"];
+function lsRead(col) {
+  try { return JSON.parse(localStorage.getItem(LS_PREFIX + "data." + col) || "[]"); } catch { return []; }
+}
+function lsWrite(col, rows) { localStorage.setItem(LS_PREFIX + "data." + col, JSON.stringify(rows)); }
+
+/* ---------- API layer ---------- */
+async function api(path, opts = {}) {
+  const url = settings.apiUrl + path;
+  const res = await fetch(url, {
+    ...opts,
+    headers: { "content-type": "application/json", ...(settings.token ? { Authorization: "Bearer " + settings.token } : {}), ...(opts.headers || {}) },
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { /* non-JSON (CSV) */ }
+  if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+  return { data, text, res };
+}
+async function apiGet(path) { return (await api(path)).data; }
+async function apiSend(path, method, body) { return (await api(path, { method, body: body ? JSON.stringify(body) : undefined })).data; }
+
+/* Unified store: same interface in live and demo mode. */
+const DB = {
+  async list(col, params = {}) {
+    if (MODE === "live") {
+      const qs = new URLSearchParams(params).toString();
+      const d = await apiGet("/api/" + col + (qs ? "?" + qs : ""));
+      return d[col] || d.scans || d.customers || d.sales || d.distribution || d.templates || d.links || d.campaigns || [];
+    }
+    let rows = lsRead(col);
+    for (const [k, v] of Object.entries(params)) rows = rows.filter((r) => String(r[k] ?? "") === String(v));
+    return rows;
+  },
+  async create(col, data) {
+    if (MODE === "live") {
+      const d = await apiSend("/api/" + col, "POST", data);
+      return d[col.slice(0, -1)] || d.link || d.campaign || d.customer || d.sale || d.distribution || d.template || data;
+    }
+    const row = { id: uid(), created_at: new Date().toISOString(), ...data };
+    if (col === "links" && !row.code) row.code = genCode(lsRead("links").map((l) => l.code));
+    if (col === "sales" || col === "distribution") row.id = Date.now() + Math.floor(Math.random() * 1000);
+    const rows = lsRead(col); rows.push(row); lsWrite(col, rows);
+    return row;
+  },
+  async update(col, id, data) {
+    if (MODE === "live") return (await apiSend("/api/" + col + "/" + encodeURIComponent(id), "PUT", data))[col.slice(0, -1)] || data;
+    const rows = lsRead(col);
+    const i = rows.findIndex((r) => String(r.id) === String(id));
+    if (i < 0) throw new Error("Not found");
+    rows[i] = { ...rows[i], ...data };
+    lsWrite(col, rows);
+    return rows[i];
+  },
+  async remove(col, id) {
+    if (MODE === "live") { await api("/api/" + col + "/" + encodeURIComponent(id), { method: "DELETE" }); return; }
+    lsWrite(col, lsRead(col).filter((r) => String(r.id) !== String(id)));
+  },
+};
+function genCode(existing) {
+  const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  for (let i = 0; i < 20; i++) {
+    let c = "";
+    for (let j = 0; j < 6; j++) c += chars[Math.floor(Math.random() * 62)];
+    if (!existing.includes(c)) return c;
+  }
+  return "x" + Date.now().toString(36);
+}
+
+/* ---------- demo data (client-side seed) ---------- */
+function seedDemo() {
+  if (settings.demoLoaded) return;
+  const camps = [
+    { id: "c-malton", name: "Spring Push — Malton", neighborhood: "Malton", destination: DEFAULT_DEST, status: "active", notes: "Door hangers, March batch", created_at: "2026-03-01T00:00:00Z", updated_at: "2026-03-01T00:00:00Z" },
+    { id: "c-meadow", name: "Spring Push — Meadowvale", neighborhood: "Meadowvale", destination: DEFAULT_DEST, status: "active", notes: "", created_at: "2026-03-08T00:00:00Z", updated_at: "2026-03-08T00:00:00Z" },
+    { id: "c-streets", name: "Streetsville Flyers", neighborhood: "Streetsville", destination: DEFAULT_DEST, status: "paused", notes: "Paused — low response", created_at: "2026-02-10T00:00:00Z", updated_at: "2026-02-10T00:00:00Z" },
+  ];
+  const links = [
+    { id: "l-1", campaign_id: "c-malton", neighborhood: "Malton", code: "Malt01", destination: DEFAULT_DEST, distribution_date: "2026-03-02", status: "active", created_at: "2026-03-02T00:00:00Z" },
+    { id: "l-2", campaign_id: "c-malton", neighborhood: "Malton", code: "Malt02", destination: DEFAULT_DEST, distribution_date: "2026-03-09", status: "active", created_at: "2026-03-09T00:00:00Z" },
+    { id: "l-3", campaign_id: "c-meadow", neighborhood: "Meadowvale", code: "Mead01", destination: DEFAULT_DEST, distribution_date: "2026-03-10", status: "active", created_at: "2026-03-10T00:00:00Z" },
+    { id: "l-4", campaign_id: "c-streets", neighborhood: "Streetsville", code: "Stre01", destination: DEFAULT_DEST, distribution_date: "2026-02-12", status: "paused", created_at: "2026-02-12T00:00:00Z" },
+  ];
+  // Deterministic-ish sample scans over ~6 weeks.
+  const scans = [];
+  let n = 0;
+  const rnd = (seed) => { const x = Math.sin(seed * 999.7) * 10000; return x - Math.floor(x); };
+  const days = [];
+  for (let d = 0; d < 42; d++) { const dt = new Date(Date.UTC(2026, 2, 2 + d)); days.push(dt.toISOString().slice(0, 10)); }
+  const weights = [ ["l-1", "c-malton", "Malton", 0.55], ["l-2", "c-malton", "Malton", 0.25], ["l-3", "c-meadow", "Meadowvale", 0.15], ["l-4", "c-streets", "Streetsville", 0.05] ];
+  days.forEach((day, di) => {
+    const perDay = 2 + Math.floor(rnd(di + 1) * 6);
+    for (let i = 0; i < perDay; i++) {
+      const r = rnd(di * 31 + i * 7 + 3);
+      let acc = 0, pick = weights[0];
+      for (const w of weights) { acc += w[3]; if (r <= acc) { pick = w; break; } }
+      const dev = rnd(i + di) < 0.8 ? "mobile" : (rnd(i + 100) < 0.6 ? "desktop" : "tablet");
+      scans.push({
+        id: ++n, link_id: pick[0], campaign_id: pick[1], neighborhood: pick[2],
+        visitor_hash: "demo-" + Math.floor(rnd(n * 13 + 5) * 90),
+        country: "CA", region: "Ontario", city: "Mississauga",
+        device: dev, browser: dev === "mobile" ? (rnd(n) < 0.6 ? "Safari" : "Chrome") : "Chrome",
+        os: dev === "mobile" ? (rnd(n + 2) < 0.5 ? "iOS" : "Android") : "Windows",
+        user_agent: "Mozilla/5.0 (demo)", is_bot: rnd(n + 9) < 0.03 ? 1 : 0, referrer: "",
+        scanned_at: day + "T" + String(10 + Math.floor(rnd(n + 4) * 10)).padStart(2, "0") + ":15:00Z",
+      });
+    }
+  });
+  const customers = [
+    { id: "cu-1", name: "Jordan M.", neighborhood: "Malton", campaign_id: "c-malton", signup_date: "2026-03-05", subscription_price: 49, status: "active", notes: "Signed up 2 days after scan", created_at: "2026-03-05T00:00:00Z" },
+    { id: "cu-2", name: "Priya S.", neighborhood: "Malton", campaign_id: "c-malton", signup_date: "2026-03-12", subscription_price: 49, status: "active", notes: "", created_at: "2026-03-12T00:00:00Z" },
+    { id: "cu-3", name: "Alex T.", neighborhood: "Meadowvale", campaign_id: "c-meadow", signup_date: "2026-03-18", subscription_price: 29, status: "active", notes: "", created_at: "2026-03-18T00:00:00Z" },
+    { id: "cu-4", name: "Sam R.", neighborhood: "Malton", campaign_id: "c-malton", signup_date: "2026-03-20", subscription_price: 49, status: "cancelled", notes: "Cancelled after 1 month", created_at: "2026-03-20T00:00:00Z" },
+    { id: "cu-5", name: "Dana K.", neighborhood: "Streetsville", campaign_id: "c-streets", signup_date: "2026-02-20", subscription_price: 49, status: "refunded", notes: "", created_at: "2026-02-20T00:00:00Z" },
+  ];
+  const sales = [
+    { id: 1, customer_id: "cu-1", amount: 49, sale_date: "2026-03-05", type: "subscription" },
+    { id: 2, customer_id: "cu-1", amount: 49, sale_date: "2026-04-05", type: "subscription" },
+    { id: 3, customer_id: "cu-2", amount: 49, sale_date: "2026-03-12", type: "subscription" },
+    { id: 4, customer_id: "cu-3", amount: 29, sale_date: "2026-03-18", type: "subscription" },
+    { id: 5, customer_id: "cu-4", amount: 49, sale_date: "2026-03-20", type: "subscription" },
+    { id: 6, customer_id: "cu-5", amount: 49, sale_date: "2026-02-20", type: "refund" },
+  ];
+  const distribution = [
+    { id: 1, campaign_id: "c-malton", neighborhood: "Malton", printed: 1200, distributed: 1000, houses_reached: 950, print_cost: 60, distribution_cost: 40, dist_date: "2026-03-02" },
+    { id: 2, campaign_id: "c-malton", neighborhood: "Malton", printed: 600, distributed: 500, houses_reached: 480, print_cost: 30, distribution_cost: 25, dist_date: "2026-03-09" },
+    { id: 3, campaign_id: "c-meadow", neighborhood: "Meadowvale", printed: 1000, distributed: 800, houses_reached: 760, print_cost: 50, distribution_cost: 40, dist_date: "2026-03-10" },
+    { id: 4, campaign_id: "c-streets", neighborhood: "Streetsville", printed: 500, distributed: 400, houses_reached: 380, print_cost: 25, distribution_cost: 20, dist_date: "2026-02-12" },
+  ];
+  lsWrite("campaigns", camps); lsWrite("links", links); lsWrite("scans", scans);
+  lsWrite("customers", customers); lsWrite("sales", sales); lsWrite("distribution", distribution);
+  lsWrite("templates", [{ id: "tpl-orange", name: "Orange brand", design: defaultDesign(), created_at: new Date().toISOString() }]);
+  settings.demoLoaded = true;
+}
+function clearDemo() {
+  for (const c of COLLECTIONS) lsWrite(c, []);
+  settings.demoLoaded = false;
+}
+
+/* ---------- mode / connection ---------- */
+async function detectMode() {
+  const pill = $("#modePill"), banner = $("#modeBanner");
+  if (!settings.apiUrl) {
+    MODE = "demo"; API_OK = false;
+    pill.className = "mode-pill mode-demo"; pill.textContent = "DEMO · local data";
+    banner.className = "banner demo show";
+    banner.textContent = "Demo / local data — connect your Worker in Settings for live tracking. Data is stored in this browser only. Load demo data in Settings to explore with sample campaigns.";
+    return;
+  }
+  try {
+    const res = await fetch(settings.apiUrl + "/api/health", { headers: settings.token ? { Authorization: "Bearer " + settings.token } : {} });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    MODE = "live"; API_OK = true;
+    pill.className = "mode-pill mode-live"; pill.textContent = "LIVE · Worker connected";
+    banner.className = "banner live show";
+    banner.textContent = "Live mode — connected to " + settings.apiUrl + ". Scans are recorded in Cloudflare D1.";
+  } catch (e) {
+    MODE = "demo"; API_OK = false;
+    pill.className = "mode-pill mode-demo"; pill.textContent = "DEMO · Worker unreachable";
+    banner.className = "banner err show";
+    banner.textContent = "Worker URL is set but unreachable (" + esc(e.message) + "). Showing local data instead — check the URL and token in Settings.";
+  }
+}
+
+/* ---------- tabs ---------- */
+$("#tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-tab]");
+  if (!btn) return;
+  $$("#tabs button").forEach((b) => b.classList.toggle("on", b === btn));
+  $$("section.tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + btn.dataset.tab));
+  renderTab(btn.dataset.tab);
+});
+function showTab(name) { document.querySelector(`#tabs button[data-tab="${name}"]`).click(); }
+
+/* ---------- shared data access ---------- */
+let CACHE = { campaigns: [], links: [], scans: [], customers: [], sales: [], distribution: [], templates: [] };
+async function refreshCache() {
+  for (const col of COLLECTIONS) {
+    try { CACHE[col] = await DB.list(col); } catch (e) { CACHE[col] = lsRead(col); }
+  }
+}
+function visibleScans() {
+  return settings.showBots ? CACHE.scans : CACHE.scans.filter((s) => !s.is_bot);
+}
+function campName(id) { const c = CACHE.campaigns.find((x) => x.id === id); return c ? c.name : "—"; }
+function trackingUrl(link) {
+  const base = (MODE === "live" && settings.apiUrl) ? settings.apiUrl : "https://qrcodetracker.example.workers.dev";
+  return base + "/r/" + link.code;
+}
+
+/* ---------- charts ---------- */
+const charts = {};
+function makeChart(id, config) {
+  if (!LIB.chart) return null;
+  const el = document.getElementById(id);
+  if (!el) return null;
+  if (charts[id]) charts[id].destroy();
+  Chart.defaults.color = "#9aa3b2";
+  Chart.defaults.borderColor = "#262a33";
+  charts[id] = new Chart(el, config);
+  return charts[id];
+}
+function bucketSeries(rows, gran) {
+  const map = new Map();
+  for (const r of rows) {
+    const d = (r.scanned_at || "").slice(0, 10);
+    if (!d) continue;
+    let key = d;
+    if (gran === "weekly") { const dt = new Date(d + "T00:00:00Z"); const y = dt.getUTCFullYear(); const jan1 = new Date(Date.UTC(y, 0, 1)); const wk = Math.floor((dt - jan1) / 6048e5) + 1; key = y + "-W" + String(wk).padStart(2, "0"); }
+    if (gran === "monthly") key = d.slice(0, 7);
+    map.set(key, (map.get(key) || 0) + 1);
+  }
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+function groupCount(rows, keyFn) {
+  const map = new Map();
+  for (const r of rows) { const k = keyFn(r) || "—"; map.set(k, (map.get(k) || 0) + 1); }
+  return [...map.entries()].sort((a, b) => b[1] - a[1]);
+}
+</script>
+
+<script>
+"use strict";
+/* ================= OVERVIEW ================= */
+let tsGran = "daily";
+$$(".ts-btn").forEach((b) => b.addEventListener("click", () => {
+  $$(".ts-btn").forEach((x) => x.classList.toggle("on", x === b));
+  tsGran = b.dataset.gran;
+  renderOverview();
+}));
+
+function renderOverview() {
+  const scans = visibleScans();
+  const uniq = new Set(scans.map((s) => s.visitor_hash)).size;
+  const repeat = scans.length - uniq;
+  const dist = CACHE.distribution.reduce((a, d) => a + (Number(d.distributed) || 0), 0);
+  const scanRate = dist > 0 ? (scans.length / dist) * 100 : null;
+  $("#overviewStats").innerHTML = [
+    ["Total scans", fmtNum(scans.length), "Non-bot scans" + (settings.showBots ? " (bots included)" : " (bots excluded)")],
+    ["Estimated unique visitors", fmtNum(uniq), "Distinct visitor hashes · once per day"],
+    ["Repeat scans", fmtNum(Math.max(0, repeat)), "Scans beyond the first per visitor"],
+    ["Scan rate", scanRate === null ? "—" : fmtPct(scanRate), dist ? fmtNum(dist) + " hangers distributed" : "Log distribution to compute"],
+  ].map(([l, n, s]) => `<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div><div class="sub">${esc(s)}</div></div>`).join("");
+
+  const series = bucketSeries(scans, tsGran);
+  makeChart("chartScans", {
+    type: "line",
+    data: { labels: series.map((x) => x[0]), datasets: [{ label: "Scans", data: series.map((x) => x[1]), borderColor: "#fb923c", backgroundColor: "rgba(251,146,60,.15)", fill: true, tension: 0.3 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+  });
+  const byNb = groupCount(scans, (s) => s.neighborhood);
+  makeChart("chartNb", {
+    type: "bar",
+    data: { labels: byNb.map((x) => x[0]), datasets: [{ data: byNb.map((x) => x[1]), backgroundColor: ["#fb923c", "#22d3ee", "#8b5cf6", "#34d399", "#fbbf24", "#f472b6"] }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+  });
+  const byCamp = groupCount(scans, (s) => campName(s.campaign_id));
+  makeChart("chartCamp", {
+    type: "bar",
+    data: { labels: byCamp.map((x) => x[0]), datasets: [{ data: byCamp.map((x) => x[1]), backgroundColor: "#22d3ee" }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+  });
+  const recent = [...scans].sort((a, b) => String(b.scanned_at).localeCompare(String(a.scanned_at))).slice(0, 15);
+  $("#recentScans").innerHTML = recent.length ? `<table><thead><tr><th>When</th><th>Neighborhood</th><th>Campaign</th><th>Device</th><th>Browser</th><th>Region</th><th></th></tr></thead><tbody>${
+    recent.map((s) => `<tr><td>${esc((s.scanned_at || "").replace("T", " ").slice(0, 16))}</td><td>${esc(s.neighborhood || "—")}</td><td>${esc(campName(s.campaign_id))}</td><td>${esc(s.device || "—")}</td><td>${esc(s.browser || "—")}</td><td>${esc([s.city, s.region, s.country].filter(Boolean).join(", ") || "—")}</td><td>${s.is_bot ? '<span class="badge b-bot">bot</span>' : ""}</td></tr>`).join("")
+  }</tbody></table>` : '<p class="muted">No scans yet. Print a QR code and scan it, or load demo data in Settings.</p>';
+}
+
+/* ================= CAMPAIGNS & LINKS ================= */
+function campaignOptions(sel, includeNone = false) {
+  const el = $(sel);
+  el.innerHTML = (includeNone ? '<option value="">— None —</option>' : "") +
+    CACHE.campaigns.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.neighborhood || "—")})</option>`).join("");
+}
+
+async function renderCampaigns() {
+  campaignOptions("#linkCamp");
+  campaignOptions("#cuCamp", true);
+  campaignOptions("#diCamp");
+  const rows = CACHE.campaigns;
+  $("#campaignTable").innerHTML = rows.length ? `<table><thead><tr><th>Name</th><th>Neighborhood</th><th>Destination</th><th>Status</th><th>Scans</th><th>Revenue</th><th></th></tr></thead><tbody>${
+    rows.map((c) => {
+      const scans = visibleScans().filter((s) => s.campaign_id === c.id).length;
+      const rev = CACHE.customers.filter((x) => x.campaign_id === c.id && x.status === "active").reduce((a, x) => a + (Number(x.subscription_price) || 0), 0);
+      return `<tr><td><b>${esc(c.name)}</b><br><span class="tiny muted">${esc(c.notes || "")}</span></td>
+        <td>${esc(c.neighborhood || "—")}</td>
+        <td class="small" style="word-break:break-all">${esc(c.destination)}</td>
+        <td><span class="badge ${c.status === "paused" ? "b-paused" : "b-active"}">${esc(c.status)}</span></td>
+        <td class="num">${fmtNum(scans)}</td><td class="num">${fmtMoney(rev)}/mo</td>
+        <td style="white-space:nowrap">
+          <button class="ghost sm" data-camp-pause="${esc(c.id)}">${c.status === "paused" ? "Resume" : "Pause"}</button>
+          <button class="ghost sm" data-camp-edit="${esc(c.id)}">Edit</button>
+          <button class="danger sm" data-camp-del="${esc(c.id)}">Delete</button>
+        </td></tr>`;
+    }).join("")
+  }</tbody></table>` : '<p class="muted">No campaigns yet — create one above.</p>';
+
+  const links = CACHE.links;
+  $("#linkTable").innerHTML = links.length ? `<table><thead><tr><th>Code</th><th>Campaign</th><th>Neighborhood</th><th>Tracking URL</th><th>Distributed</th><th>Status</th><th>Scans</th><th></th></tr></thead><tbody>${
+    links.map((l) => {
+      const scans = visibleScans().filter((s) => s.link_id === l.id).length;
+      return `<tr><td><b>${esc(l.code)}</b></td><td>${esc(campName(l.campaign_id))}</td><td>${esc(l.neighborhood || "—")}</td>
+        <td class="small" style="word-break:break-all">${esc(trackingUrl(l))}</td>
+        <td>${esc(l.distribution_date || "—")}</td>
+        <td><span class="badge ${l.status === "paused" ? "b-paused" : "b-active"}">${esc(l.status)}</span></td>
+        <td class="num">${fmtNum(scans)}</td>
+        <td style="white-space:nowrap">
+          <button class="ghost sm" data-link-copy="${esc(l.id)}">Copy URL</button>
+          <button class="ghost sm" data-link-design="${esc(l.id)}">Design QR</button>
+          <button class="ghost sm" data-link-pause="${esc(l.id)}">${l.status === "paused" ? "Resume" : "Pause"}</button>
+          <button class="danger sm" data-link-del="${esc(l.id)}">Delete</button>
+        </td></tr>`;
+    }).join("")
+  }</tbody></table>` : '<p class="muted">No links yet. Pick a campaign above and create one — each link gets a permanent short code for its QR.</p>';
+  refreshQrLinkSelect();
+}
+
+$("#campaignForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("#cfMsg");
+  try {
+    await DB.create("campaigns", {
+      name: $("#cfName").value.trim(),
+      neighborhood: $("#cfNb").value.trim(),
+      destination: $("#cfDest").value.trim() || settings.defaultDest,
+      status: "active", notes: $("#cfNotes").value.trim(),
+    });
+    msg.textContent = "Campaign created.";
+    e.target.reset();
+    await refreshCache(); renderCampaigns(); renderOverview();
+  } catch (err) { msg.textContent = "Error: " + err.message; }
+});
+
+$("#linkCreate").addEventListener("click", async () => {
+  const campId = $("#linkCamp").value;
+  if (!campId) { alert("Pick a campaign first."); return; }
+  const camp = CACHE.campaigns.find((c) => c.id === campId);
+  try {
+    await DB.create("links", {
+      campaign_id: campId,
+      neighborhood: $("#linkNb").value.trim() || camp.neighborhood || "",
+      destination: camp.destination || settings.defaultDest,
+      distribution_date: $("#linkDate").value || todayStr(),
+      status: "active",
+    });
+    await refreshCache(); renderCampaigns();
+  } catch (err) { alert("Error: " + err.message); }
+});
+
+// Campaign/link row actions (event delegation).
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button[data-camp-pause],button[data-camp-edit],button[data-camp-del],button[data-link-copy],button[data-link-design],button[data-link-pause],button[data-link-del]");
+  if (!t) return;
+  const id = t.dataset.campPause || t.dataset.campEdit || t.dataset.campDel || t.dataset.linkCopy || t.dataset.linkDesign || t.dataset.linkPause || t.dataset.linkDel;
+  try {
+    if (t.dataset.campPause) {
+      const c = CACHE.campaigns.find((x) => x.id === id);
+      await DB.update("campaigns", id, { status: c.status === "paused" ? "active" : "paused" });
+    } else if (t.dataset.campEdit) {
+      const c = CACHE.campaigns.find((x) => x.id === id);
+      const name = prompt("Campaign name:", c.name); if (name === null) return;
+      const nb = prompt("Neighborhood:", c.neighborhood || ""); if (nb === null) return;
+      const dest = prompt("Destination URL:", c.destination); if (dest === null) return;
+      await DB.update("campaigns", id, { name: name.trim() || c.name, neighborhood: nb.trim(), destination: dest.trim() || c.destination });
+    } else if (t.dataset.campDel) {
+      if (!confirm("Delete this campaign? Its links are kept but unlinked in demo mode; in live mode links are removed with it.")) return;
+      await DB.remove("campaigns", id);
+    } else if (t.dataset.linkCopy) {
+      const l = CACHE.links.find((x) => x.id === id);
+      await navigator.clipboard.writeText(trackingUrl(l));
+      t.textContent = "Copied!";
+      setTimeout(() => { t.textContent = "Copy URL"; }, 1500);
+    } else if (t.dataset.linkDesign) {
+      showTab("designer");
+      $("#qrLink").value = id;
+      updateQrUrl();
+    } else if (t.dataset.linkPause) {
+      const l = CACHE.links.find((x) => x.id === id);
+      await DB.update("links", id, { status: l.status === "paused" ? "active" : "paused" });
+    } else if (t.dataset.linkDel) {
+      if (!confirm("Delete this link? Its printed QR will stop working.")) return;
+      await DB.remove("links", id);
+    }
+    await refreshCache(); renderCampaigns(); renderOverview();
+  } catch (err) { alert("Error: " + err.message); }
+});
+
+/* ---------- tab dispatcher ---------- */
+async function renderTab(name) {
+  if (name === "overview") renderOverview();
+  if (name === "campaigns") renderCampaigns();
+  if (name === "designer") { refreshQrLinkSelect(); updateQrUrl(); }
+  if (name === "analytics") renderAnalytics();
+  if (name === "customers") renderCustomers();
+  if (name === "distribution") renderDistribution();
+}
+</script>
+
+<script>
+"use strict";
+/* ================= QR DESIGNER ================= */
+function defaultDesign() {
+  return {
+    fg: "#000000", bg: "#ffffff", transparent: false,
+    gradient: false, grad1: "#fb923c", grad2: "#8b5cf6", gradAngle: 135, gradType: "linear",
+    module: "square", eyeOuter: "square", eyeInner: "square",
+    eyeColor: "#000000", eyeInnerColor: "#000000", eyeMatch: true,
+    ec: "M", quiet: 4, logoSize: 20, logoBg: true,
+  };
+}
+let design = defaultDesign();
+let logoImg = null;      // HTMLImageElement (uploaded logo)
+let logoDataUrl = "";    // data URL for SVG/PDF embedding
+
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
+  const v = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const n = parseInt(v, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function luminance(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+function contrastRatio(a, b) {
+  const l1 = luminance(a), l2 = luminance(b);
+  const hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/* ----- link selection / tracking URL ----- */
+function refreshQrLinkSelect() {
+  const sel = $("#qrLink");
+  const cur = sel.value;
+  sel.innerHTML = CACHE.links.map((l) => {
+    const c = CACHE.campaigns.find((x) => x.id === l.campaign_id);
+    return `<option value="${esc(l.id)}">${esc(l.code)} — ${esc(c ? c.name : "—")} · ${esc(l.neighborhood || "—")}</option>`;
+  }).join("");
+  if (cur && CACHE.links.some((l) => l.id === cur)) sel.value = cur;
+  if (!sel.value && CACHE.links.length) sel.value = CACHE.links[0].id;
+  updateQrUrl();
+}
+function selectedLink() { return CACHE.links.find((l) => l.id === $("#qrLink").value) || CACHE.links[0] || null; }
+function updateQrUrl() {
+  const l = selectedLink();
+  const url = l ? trackingUrl(l) : (settings.apiUrl ? settings.apiUrl + "/r/------" : "https://qrcodetracker.example.workers.dev/r/------");
+  $("#qrUrl").value = url;
+  $("#qrDest").value = l ? (l.destination || settings.defaultDest) : settings.defaultDest;
+  $("#qrDirectWarn").style.display = url.includes("skool.com") ? "block" : "none";
+  renderQR();
+}
+$("#qrLink").addEventListener("change", updateQrUrl);
+$("#qrCopy").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("#qrUrl").value);
+  $("#qrCopy").textContent = "Copied!";
+  setTimeout(() => { $("#qrCopy").textContent = "Copy"; }, 1500);
+});
+$("#qrDestSave").addEventListener("click", async () => {
+  const l = selectedLink();
+  const dest = $("#qrDest").value.trim();
+  if (!l || !dest) return;
+  try {
+    await DB.update("links", l.id, { destination: dest });
+    await refreshCache();
+    $("#expMsg").textContent = "Destination saved. The printed QR and its short code are unchanged.";
+  } catch (err) { $("#expMsg").textContent = "Error: " + err.message; }
+});
+
+/* ----- read / write controls ----- */
+function readDesignFromControls() {
+  design = {
+    fg: $("#dFg").value, bg: $("#dBg").value, transparent: $("#dTransparent").checked,
+    gradient: $("#dGradient").checked, grad1: $("#dGrad1").value, grad2: $("#dGrad2").value,
+    gradAngle: Number($("#dGradAngle").value), gradType: $("#dGradType").value,
+    module: $("#dModule").value, eyeOuter: $("#dEyeOuter").value, eyeInner: $("#dEyeInner").value,
+    eyeColor: $("#dEyeColor").value, eyeInnerColor: $("#dEyeInnerColor").value, eyeMatch: $("#dEyeMatch").checked,
+    ec: logoImg ? "H" : $("#dEC").value,
+    quiet: Number($("#dQuiet").value),
+    logoSize: Number($("#dLogoSize").value), logoBg: $("#dLogoBg").checked,
+  };
+  $("#dGradAngleVal").textContent = design.gradAngle + "°";
+  $("#dLogoSizeVal").textContent = design.logoSize;
+  $("#gradControls").style.display = design.gradient ? "block" : "none";
+  $("#dEC").disabled = !!logoImg;
+  if (logoImg) $("#dEC").value = "H";
+}
+function applyDesignToControls() {
+  $("#dFg").value = design.fg; $("#dBg").value = design.bg;
+  $("#dTransparent").checked = design.transparent;
+  $("#dGradient").checked = design.gradient;
+  $("#dGrad1").value = design.grad1; $("#dGrad2").value = design.grad2;
+  $("#dGradAngle").value = design.gradAngle; $("#dGradType").value = design.gradType;
+  $("#dModule").value = design.module; $("#dEyeOuter").value = design.eyeOuter; $("#dEyeInner").value = design.eyeInner;
+  $("#dEyeColor").value = design.eyeColor; $("#dEyeInnerColor").value = design.eyeInnerColor;
+  $("#dEyeMatch").checked = design.eyeMatch;
+  $("#dEC").value = design.ec; $("#dQuiet").value = String(design.quiet);
+  $("#dLogoSize").value = design.logoSize; $("#dLogoBg").checked = design.logoBg;
+  readDesignFromControls();
+}
+$$("#tab-designer input, #tab-designer select").forEach((el) => el.addEventListener("input", () => { readDesignFromControls(); renderQR(); }));
+$$("#tab-designer input, #tab-designer select").forEach((el) => el.addEventListener("change", () => { readDesignFromControls(); renderQR(); }));
+
+/* ----- logo ----- */
+$("#dLogoFile").addEventListener("change", (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    logoDataUrl = reader.result;
+    const img = new Image();
+    img.onload = () => { logoImg = img; readDesignFromControls(); renderQR(); };
+    img.src = logoDataUrl;
+  };
+  reader.readAsDataURL(f);
+});
+$("#dLogoRemove").addEventListener("click", () => {
+  logoImg = null; logoDataUrl = ""; $("#dLogoFile").value = "";
+  readDesignFromControls(); renderQR();
+});
+
+/* ----- QR matrix ----- */
+function buildQR() {
+  if (!LIB.qr) return null;
+  const text = $("#qrUrl").value.trim();
+  if (!text) return null;
+  const ec = logoImg ? "H" : design.ec;
+  try {
+    const qr = qrcode(0, ec); // 0 = auto version
+    qr.addData(text);
+    qr.make();
+    return qr;
+  } catch (err) {
+    return null;
+  }
+}
+function isFinder(r, c, n) {
+  return (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+}
+function finderIndex(r, c, n) {
+  if (r < 7 && c < 7) return 0;         // top-left
+  if (r < 7 && c >= n - 7) return 1;    // top-right
+  if (r >= n - 7 && c < 7) return 2;    // bottom-left
+  return -1;
+}
+
+/* Fill style for modules/eyes: solid color or gradient. */
+function moduleFill(ctx, size) {
+  if (!design.gradient) return design.fg;
+  const a = (design.gradAngle * Math.PI) / 180;
+  const cx = size / 2, cy = size / 2, r = size / 2;
+  if (design.gradType === "radial") {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, design.grad1); g.addColorStop(1, design.grad2);
+    return g;
+  }
+  const dx = Math.cos(a) * r, dy = Math.sin(a) * r;
+  const g = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+  g.addColorStop(0, design.grad1); g.addColorStop(1, design.grad2);
+  return g;
+}
+function roundRectPath(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawCellShape(ctx, shape, x, y, cell) {
+  if (shape === "dots") {
+    ctx.beginPath();
+    ctx.arc(x + cell / 2, y + cell / 2, cell * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (shape === "rounded") {
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, cell, cell, cell * 0.28); ctx.fill(); }
+    else ctx.fillRect(x, y, cell, cell);
+  } else {
+    ctx.fillRect(x, y, cell, cell);
+  }
+}
+/* Draw one finder eye (7x7 block) with custom outer/inner shapes. */
+function drawEye(ctx, shape, ox, oy, cell, outerFill, innerFill) {
+  const S = 7 * cell;
+  // Outer 7x7.
+  ctx.fillStyle = outerFill;
+  if (shape === "circle") { ctx.beginPath(); ctx.arc(ox + S / 2, oy + S / 2, S / 2, 0, Math.PI * 2); ctx.fill(); }
+  else if (shape === "rounded") { roundRectPath(ctx, ox, oy, S, S, cell * 1.4); ctx.fill(); }
+  else ctx.fillRect(ox, oy, S, S);
+  // Separator ring (5x5) — background color, or erase to transparent.
+  const ix = ox + cell, iy = oy + cell, IS = 5 * cell;
+  if (design.transparent) {
+    ctx.save(); ctx.globalCompositeOperation = "destination-out";
+    ctx.fillRect(ix, iy, IS, IS); ctx.restore();
+  } else {
+    ctx.fillStyle = design.bg;
+    ctx.fillRect(ix, iy, IS, IS);
+  }
+  // Inner 3x3 eyeball.
+  ctx.fillStyle = innerFill;
+  const ex = ox + 2 * cell, ey = oy + 2 * cell, ES = 3 * cell;
+  const innerShape = design.eyeInner;
+  if (innerShape === "circle") { ctx.beginPath(); ctx.arc(ex + ES / 2, ey + ES / 2, ES / 2, 0, Math.PI * 2); ctx.fill(); }
+  else if (innerShape === "rounded") { roundRectPath(ctx, ex, ey, ES, ES, cell * 0.7); ctx.fill(); }
+  else ctx.fillRect(ex, ey, ES, ES);
+}
+
+/* Core renderer: draws the QR into a canvas context at `size` px. */
+function drawQRToCanvas(canvas, size) {
+  const ctx = canvas.getContext("2d");
+  canvas.width = size; canvas.height = size;
+  ctx.clearRect(0, 0, size, size);
+  const qr = buildQR();
+  if (!qr) { ctx.fillStyle = "#f87171"; ctx.font = "16px system-ui"; ctx.fillText("Enter a tracking URL to preview.", 16, 32); return false; }
+  const n = qr.getModuleCount();
+  const q = design.quiet;
+  const total = n + q * 2;
+  const cell = size / total;
+  const ox = q * cell, oy = q * cell;
+  // Background.
+  if (!design.transparent) { ctx.fillStyle = design.bg; ctx.fillRect(0, 0, size, size); }
+  const fill = moduleFill(ctx, size);
+  // Modules (skip finder 7x7 blocks — eyes are drawn separately).
+  ctx.fillStyle = fill;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
+      drawCellShape(ctx, design.module, ox + c * cell, oy + r * cell, cell);
+    }
+  }
+  // Eyes.
+  const eyeOuterFill = design.eyeMatch ? fill : design.eyeColor;
+  const eyeInnerFill = design.eyeMatch ? fill : design.eyeInnerColor;
+  const eyeOrigins = [ [ox, oy], [ox + (n - 7) * cell, oy], [ox, oy + (n - 7) * cell] ];
+  for (const [ex, ey] of eyeOrigins) drawEye(ctx, design.eyeOuter, ex, ey, cell, eyeOuterFill, eyeInnerFill);
+  // Logo (centered, capped at 30%).
+  if (logoImg) {
+    const lw = size * (design.logoSize / 100);
+    const lh = lw * (logoImg.height / logoImg.width);
+    const lx = (size - lw) / 2, ly = (size - lh) / 2;
+    if (design.logoBg) {
+      const pad = lw * 0.08;
+      ctx.fillStyle = "#ffffff";
+      roundRectPath(ctx, lx - pad, ly - pad, lw + pad * 2, lh + pad * 2, pad);
+      ctx.fill();
+    }
+    ctx.drawImage(logoImg, lx, ly, lw, lh);
+  }
+  return true;
+}
+
+function renderQR() {
+  readDesignFromControls();
+  const stage = $("#qrStage");
+  stage.classList.toggle("transparent", design.transparent);
+  const ok = drawQRToCanvas($("#qrCanvas"), 640);
+  // Contrast warning.
+  const warn = $("#contrastWarn");
+  if (design.transparent) {
+    const lum = luminance(design.gradient ? design.grad1 : design.fg);
+    if (lum > 0.5) { warn.style.display = "block"; warn.textContent = "Foreground is quite light. On a transparent background the QR needs a light surface to scan — use a darker foreground."; }
+    else warn.style.display = "none";
+  } else {
+    const ratio = design.gradient
+      ? Math.min(contrastRatio(design.grad1, design.bg), contrastRatio(design.grad2, design.bg))
+      : contrastRatio(design.fg, design.bg);
+    if (ratio < 2.5) { warn.style.display = "block"; warn.textContent = "Low contrast (" + ratio.toFixed(1) + ":1). QR codes need strong contrast to scan reliably — darken the foreground or lighten the background."; }
+    else warn.style.display = "none";
+  }
+  return ok;
+}
+
+/* ----- SVG export ----- */
+function buildSVG() {
+  const qr = buildQR();
+  if (!qr) return "";
+  const n = qr.getModuleCount();
+  const q = design.quiet;
+  const total = n + q * 2;
+  const parts = [];
+  const gradId = "qrg";
+  const defs = [];
+  if (design.gradient) {
+    if (design.gradType === "radial") {
+      defs.push(`<radialGradient id="${gradId}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${design.grad1}"/><stop offset="100%" stop-color="${design.grad2}"/></radialGradient>`);
+    } else {
+      const a = (design.gradAngle * Math.PI) / 180;
+      const x1 = 50 - Math.cos(a) * 50, y1 = 50 - Math.sin(a) * 50;
+      const x2 = 50 + Math.cos(a) * 50, y2 = 50 + Math.sin(a) * 50;
+      defs.push(`<linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"><stop offset="0%" stop-color="${design.grad1}"/><stop offset="100%" stop-color="${design.grad2}"/></linearGradient>`);
+    }
+  }
+  const fill = design.gradient ? `url(#${gradId})` : design.fg;
+  const eyeFill = design.eyeMatch ? fill : design.eyeColor;
+  const eyeInnerFill = design.eyeMatch ? fill : design.eyeInnerColor;
+  if (!design.transparent) parts.push(`<rect x="0" y="0" width="${total}" height="${total}" fill="${design.bg}"/>`);
+  // Modules.
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
+      const x = c + q, y = r + q;
+      if (design.module === "dots") parts.push(`<circle cx="${x + 0.5}" cy="${y + 0.5}" r="0.5" fill="${fill}"/>`);
+      else if (design.module === "rounded") parts.push(`<rect x="${x}" y="${y}" width="1" height="1" rx="0.28" fill="${fill}"/>`);
+      else parts.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${fill}"/>`);
+    }
+  }
+  // Eyes (SVG: outer shape, bg separator, inner shape).
+  const eyeOrigins = [ [q, q], [q + n - 7, q], [q, q + n - 7] ];
+  for (const [ex, ey] of eyeOrigins) {
+    if (design.eyeOuter === "circle") {
+      parts.push(`<circle cx="${ex + 3.5}" cy="${ey + 3.5}" r="3.5" fill="${eyeFill}"/>`);
+      parts.push(`<circle cx="${ex + 3.5}" cy="${ey + 3.5}" r="2.5" fill="${design.transparent ? "none" : design.bg}" ${design.transparent ? 'fill-opacity="0"' : ""}/>`);
+    } else if (design.eyeOuter === "rounded") {
+      parts.push(`<rect x="${ex}" y="${ey}" width="7" height="7" rx="1.4" fill="${eyeFill}"/>`);
+      parts.push(`<rect x="${ex + 1}" y="${ey + 1}" width="5" height="5" rx="1" fill="${design.transparent ? "none" : design.bg}" ${design.transparent ? 'fill-opacity="0"' : ""}/>`);
+    } else {
+      parts.push(`<rect x="${ex}" y="${ey}" width="7" height="7" fill="${eyeFill}"/>`);
+      parts.push(`<rect x="${ex + 1}" y="${ey + 1}" width="5" height="5" fill="${design.transparent ? "none" : design.bg}" ${design.transparent ? 'fill-opacity="0"' : ""}/>`);
+    }
+    if (design.eyeInner === "circle") parts.push(`<circle cx="${ex + 3.5}" cy="${ey + 3.5}" r="1.5" fill="${eyeInnerFill}"/>`);
+    else if (design.eyeInner === "rounded") parts.push(`<rect x="${ex + 2}" y="${ey + 2}" width="3" height="3" rx="0.7" fill="${eyeInnerFill}"/>`);
+    else parts.push(`<rect x="${ex + 2}" y="${ey + 2}" width="3" height="3" fill="${eyeInnerFill}"/>`);
+  }
+  // Logo.
+  if (logoImg && logoDataUrl) {
+    const frac = design.logoSize / 100;
+    const lw = total * frac;
+    const lh = lw * (logoImg.height / logoImg.width);
+    const lx = (total - lw) / 2, ly = (total - lh) / 2;
+    if (design.logoBg) parts.push(`<rect x="${(lx - lw * 0.08).toFixed(2)}" y="${(ly - lw * 0.08).toFixed(2)}" width="${(lw * 1.16).toFixed(2)}" height="${(lh + lw * 0.16).toFixed(2)}" rx="${(lw * 0.08).toFixed(2)}" fill="#ffffff"/>`);
+    parts.push(`<image href="${logoDataUrl}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${lw.toFixed(2)}" height="${lh.toFixed(2)}" preserveAspectRatio="xMidYMid meet"/>`);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${total * 16}" height="${total * 16}">${defs.length ? "<defs>" + defs.join("") + "</defs>" : ""}${parts.join("")}</svg>`;
+}
+
+/* ----- exports ----- */
+function exportFileName(ext) {
+  const l = selectedLink();
+  const camp = l ? (CACHE.campaigns.find((c) => c.id === l.campaign_id) || {}) : {};
+  const bits = [ (camp.name || "qr").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+    (l ? l.neighborhood : "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+    l ? l.code : "code", todayStr() ].filter(Boolean);
+  return "qr-" + bits.join("-").toLowerCase() + "." + ext;
+}
+function downloadBlob(blob, filename) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$("#expPng").addEventListener("click", () => {
+  const res = Number($("#expRes").value);
+  const c = document.createElement("canvas");
+  if (!drawQRToCanvas(c, res)) { $("#expMsg").textContent = "Nothing to export — pick a link first."; return; }
+  c.toBlob((blob) => {
+    if (!blob) { $("#expMsg").textContent = "PNG export failed."; return; }
+    downloadBlob(blob, exportFileName("png"));
+    $("#expMsg").textContent = "PNG downloaded (" + res + "×" + res + " px).";
+  }, "image/png");
+});
+$("#expSvg").addEventListener("click", () => {
+  const svg = buildSVG();
+  if (!svg) { $("#expMsg").textContent = "Nothing to export — pick a link first."; return; }
+  downloadBlob(new Blob([svg], { type: "image/svg+xml" }), exportFileName("svg"));
+  $("#expMsg").textContent = "SVG downloaded (vector — scales to any print size).";
+});
+$("#expPdfBtn").addEventListener("click", () => {
+  if (!LIB.pdf) { $("#expMsg").textContent = "jsPDF failed to load — PDF export unavailable. PNG and SVG still work."; return; }
+  const size = $("#expPdf").value;
+  const pages = { a6: [105, 148], a5: [148, 210], a4: [210, 297], letter: [216, 279] };
+  const [pw, ph] = pages[size] || pages.a4;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: size === "letter" ? "letter" : size });
+  const c = document.createElement("canvas");
+  if (!drawQRToCanvas(c, 1024)) { $("#expMsg").textContent = "Nothing to export — pick a link first."; return; }
+  const img = c.toDataURL("image/png");
+  const qrW = Math.min(pw * 0.7, 150);
+  const x = (pw - qrW) / 2, y = ph * 0.16;
+  doc.addImage(img, "PNG", x, y, qrW, qrW);
+  const l = selectedLink();
+  const camp = l ? (CACHE.campaigns.find((cc) => cc.id === l.campaign_id) || {}) : {};
+  doc.setFontSize(13);
+  doc.text(camp.name || "QR Code", pw / 2, y + qrW + 12, { align: "center" });
+  doc.setFontSize(10);
+  doc.text([l ? l.neighborhood || "" : "", $("#qrUrl").value, "Print at 300 DPI or higher for best results."].filter(Boolean), pw / 2, y + qrW + 20, { align: "center" });
+  doc.save(exportFileName("pdf"));
+  $("#expMsg").textContent = "PDF downloaded (" + size.toUpperCase() + ", QR centered with quiet zone).";
+});
+
+/* ----- templates ----- */
+function templateDesign() {
+  const { fg, bg, transparent, gradient, grad1, grad2, gradAngle, gradType, module, eyeOuter, eyeInner, eyeColor, eyeInnerColor, eyeMatch, ec, quiet, logoSize, logoBg } = design;
+  return { fg, bg, transparent, gradient, grad1, grad2, gradAngle, gradType, module, eyeOuter, eyeInner, eyeColor, eyeInnerColor, eyeMatch, ec, quiet, logoSize, logoBg };
+}
+async function refreshTemplates() {
+  const sel = $("#tplList");
+  const cur = sel.value;
+  sel.innerHTML = CACHE.templates.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+  if (cur && CACHE.templates.some((t) => t.id === cur)) sel.value = cur;
+}
+$("#tplSave").addEventListener("click", async () => {
+  const name = $("#tplName").value.trim();
+  if (!name) { alert("Give the template a name first."); return; }
+  try {
+    await DB.create("templates", { name, design: templateDesign() });
+    $("#tplName").value = "";
+    await refreshCache(); refreshTemplates();
+  } catch (err) { alert("Error: " + err.message); }
+});
+$("#tplApply").addEventListener("click", async () => {
+  const t = CACHE.templates.find((x) => x.id === $("#tplList").value);
+  if (!t) return;
+  const d = typeof t.design === "string" ? JSON.parse(t.design) : (t.design_json ? JSON.parse(t.design_json) : t.design);
+  design = { ...defaultDesign(), ...d };
+  applyDesignToControls();
+  renderQR();
+});
+$("#tplDup").addEventListener("click", async () => {
+  const t = CACHE.templates.find((x) => x.id === $("#tplList").value);
+  if (!t) return;
+  const d = typeof t.design === "string" ? JSON.parse(t.design) : (t.design_json ? JSON.parse(t.design_json) : t.design);
+  await DB.create("templates", { name: t.name + " (copy)", design: d });
+  await refreshCache(); refreshTemplates();
+});
+$("#tplDel").addEventListener("click", async () => {
+  const t = CACHE.templates.find((x) => x.id === $("#tplList").value);
+  if (!t) return;
+  if (!confirm("Delete template \"" + t.name + "\"?")) return;
+  await DB.remove("templates", t.id);
+  await refreshCache(); refreshTemplates();
+});
+</script>
+
+<script>
+"use strict";
+/* ================= CLIENT-SIDE STATS (demo mode; mirrors the Worker) ================= */
+function computeOverview() {
+  const scans = visibleScans();
+  const uniq = new Set(scans.map((s) => s.visitor_hash)).size;
+  const byNb = groupCount(scans, (s) => s.neighborhood).map(([neighborhood, n]) => ({ neighborhood, scans: n, uniques: new Set(scans.filter((s) => s.neighborhood === neighborhood).map((s) => s.visitor_hash)).size }));
+  const byCamp = groupCount(scans, (s) => s.campaign_id).map(([campaign_id, n]) => ({ campaign_id, campaign_name: campName(campaign_id), scans: n, uniques: new Set(scans.filter((s) => s.campaign_id === campaign_id).map((s) => s.visitor_hash)).size }));
+  const byLink = groupCount(scans, (s) => s.link_id).map(([link_id, n]) => ({ link_id, link_code: (CACHE.links.find((l) => l.id === link_id) || {}).code || "—", neighborhood: (scans.find((s) => s.link_id === link_id) || {}).neighborhood || "", scans: n, uniques: 0 })).slice(0, 50);
+  const byDevice = groupCount(scans, (s) => s.device).map(([device, n]) => ({ device, scans: n }));
+  const byBrowser = groupCount(scans, (s) => s.browser).map(([browser, n]) => ({ browser, scans: n }));
+  const daily = bucketSeries(scans, "daily").map(([d, n]) => ({ d, scans: n, uniques: 0 }));
+  const weekly = bucketSeries(scans, "weekly").map(([w, n]) => ({ w, scans: n, uniques: 0 }));
+  const monthly = bucketSeries(scans, "monthly").map(([m, n]) => ({ m, scans: n, uniques: 0 }));
+  const repeat = scans.length - uniq;
+  return { total_scans: scans.length, unique_visitors: uniq, repeat_visitors: Math.max(0, repeat), scans_by_neighborhood: byNb, scans_by_campaign: byCamp, scans_by_link: byLink, scans_by_device: byDevice, scans_by_browser: byBrowser, timeseries: { daily, weekly, monthly } };
+}
+function computeFunnel() {
+  const scans = visibleScans();
+  const uniq = new Set(scans.map((s) => s.visitor_hash)).size;
+  const dist = CACHE.distribution.reduce((a, d) => a + (Number(d.distributed) || 0), 0);
+  const printed = CACHE.distribution.reduce((a, d) => a + (Number(d.printed) || 0), 0);
+  const houses = CACHE.distribution.reduce((a, d) => a + (Number(d.houses_reached) || 0), 0);
+  const spend = CACHE.distribution.reduce((a, d) => a + (Number(d.print_cost) || 0) + (Number(d.distribution_cost) || 0), 0);
+  const members = CACHE.customers.length;
+  const paying = CACHE.customers.filter((c) => c.status === "active" && (Number(c.subscription_price) || 0) > 0).length;
+  const stages = [
+    { key: "distributed", label: "Door hangers distributed", value: dist, source: "manual" },
+    { key: "scans", label: "QR scans", value: scans.length, source: "measured" },
+    { key: "unique", label: "Estimated unique visitors", value: uniq, source: "measured" },
+    { key: "landing", label: "Reached Skool (redirects)", value: scans.length, source: "measured" },
+    { key: "members", label: "New members", value: members, source: "manual" },
+    { key: "paying", label: "Paying subscribers", value: paying, source: "manual" },
+  ];
+  const rates = [];
+  for (let i = 1; i < stages.length; i++) {
+    const prev = stages[i - 1].value, cur = stages[i].value;
+    rates.push({ from: stages[i - 1].key, to: stages[i].key, rate: prev > 0 ? (cur / prev) * 100 : null });
+  }
+  return { stages, rates, spend, printed, houses };
+}
+function computeRevenue() {
+  const custs = CACHE.customers;
+  const active = custs.filter((c) => c.status === "active");
+  const paying = active.filter((c) => (Number(c.subscription_price) || 0) > 0);
+  const mrr = paying.reduce((a, c) => a + (Number(c.subscription_price) || 0), 0);
+  const cancelled = custs.filter((c) => c.status === "cancelled").length;
+  const refunded = custs.filter((c) => c.status === "refunded").length;
+  const revenue = CACHE.sales.reduce((a, s) => a + (s.type === "refund" ? -(Number(s.amount) || 0) : (Number(s.amount) || 0)), 0);
+  const recurring = CACHE.sales.filter((s) => s.type === "subscription").reduce((a, s) => a + (Number(s.amount) || 0), 0);
+  const spend = CACHE.distribution.reduce((a, d) => a + (Number(d.print_cost) || 0) + (Number(d.distribution_cost) || 0), 0);
+  const distributed = CACHE.distribution.reduce((a, d) => a + (Number(d.distributed) || 0), 0);
+  const total = custs.length;
+  const churn = total > 0 ? cancelled / total : 0;
+  const avgPrice = total > 0 ? custs.reduce((a, c) => a + (Number(c.subscription_price) || 0), 0) / total : 0;
+  const ltv = churn > 0 ? avgPrice / churn : avgPrice * 12;
+  const byNbMap = new Map();
+  for (const c of custs) {
+    const k = c.neighborhood || "—";
+    const e = byNbMap.get(k) || { neighborhood: k, customers: 0, mrr: 0 };
+    e.customers++;
+    if (c.status === "active" && (Number(c.subscription_price) || 0) > 0) e.mrr += Number(c.subscription_price) || 0;
+    byNbMap.set(k, e);
+  }
+  const byCampMap = new Map();
+  for (const c of custs) {
+    const k = c.campaign_id || "";
+    const e = byCampMap.get(k) || { campaign_id: k, campaign_name: campName(k), customers: 0, mrr: 0 };
+    e.customers++;
+    if (c.status === "active" && (Number(c.subscription_price) || 0) > 0) e.mrr += Number(c.subscription_price) || 0;
+    byCampMap.set(k, e);
+  }
+  const monthlyRev = new Map();
+  for (const s of CACHE.sales) {
+    const m = (s.sale_date || "").slice(0, 7);
+    if (!m) continue;
+    monthlyRev.set(m, (monthlyRev.get(m) || 0) + (s.type === "refund" ? -(Number(s.amount) || 0) : (Number(s.amount) || 0)));
+  }
+  return {
+    mrr, active_paying: paying.length, total_customers: total, active_customers: active.length,
+    cancelled_customers: cancelled, refunded_customers: refunded,
+    total_revenue: revenue, recurring_revenue: recurring,
+    avg_revenue_per_customer: total > 0 ? revenue / total : 0, avg_subscription_price: avgPrice,
+    cac: paying.length > 0 ? spend / paying.length : null,
+    roas: spend > 0 ? revenue / spend : null,
+    revenue_per_100_hangers: distributed > 0 ? (revenue / distributed) * 100 : null,
+    ad_spend: spend, distributed, ltv_estimate: ltv, churn_rate: churn, retention_rate: 1 - churn,
+    revenue_by_neighborhood: [...byNbMap.values()].sort((a, b) => b.mrr - a.mrr),
+    revenue_by_campaign: [...byCampMap.values()].sort((a, b) => b.mrr - a.mrr),
+    monthly_revenue: [...monthlyRev.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([m, revenue]) => ({ m, revenue })),
+  };
+}
+
+/* ================= ANALYTICS ================= */
+function kvRows(pairs) {
+  return '<dl class="kv">' + pairs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("") + "</dl>";
+}
+async function renderAnalytics() {
+  const ov = computeOverview();
+  const fn = computeFunnel();
+  const rv = computeRevenue();
+  const dist = CACHE.distribution;
+  const printed = dist.reduce((a, d) => a + (Number(d.printed) || 0), 0);
+  const distributed = dist.reduce((a, d) => a + (Number(d.distributed) || 0), 0);
+  const houses = dist.reduce((a, d) => a + (Number(d.houses_reached) || 0), 0);
+  const printCost = dist.reduce((a, d) => a + (Number(d.print_cost) || 0), 0);
+  const distCost = dist.reduce((a, d) => a + (Number(d.distribution_cost) || 0), 0);
+  const spend = printCost + distCost;
+  const costPer100 = distributed > 0 ? (spend / distributed) * 100 : null;
+  $("#anDist").innerHTML = kvRows([
+    ["Printed", fmtNum(printed)], ["Distributed", fmtNum(distributed)], ["Houses reached", fmtNum(houses)],
+    ["Print cost", fmtMoney(printCost)], ["Distribution / labor cost", fmtMoney(distCost)],
+    ["Total ad spend", "<b>" + fmtMoney(spend) + "</b>"],
+    ["Cost per 100 distributed", costPer100 === null ? "—" : fmtMoney(costPer100)],
+  ]);
+  const scans = visibleScans();
+  const uniq = new Set(scans.map((s) => s.visitor_hash)).size;
+  const scanToVisit = distributed > 0 ? (uniq / distributed) * 100 : null;
+  // Avg time between first and repeat scan (per visitor, where measurable).
+  const byVisitor = new Map();
+  for (const s of scans) {
+    const t = new Date(s.scanned_at).getTime();
+    if (!byVisitor.has(s.visitor_hash)) byVisitor.set(s.visitor_hash, []);
+    byVisitor.get(s.visitor_hash).push(t);
+  }
+  let gaps = [];
+  for (const times of byVisitor.values()) {
+    if (times.length < 2) continue;
+    times.sort((a, b) => a - b);
+    for (let i = 1; i < times.length; i++) gaps.push(times[i] - times[i - 1]);
+  }
+  const avgGapDays = gaps.length ? (gaps.reduce((a, b) => a + b, 0) / gaps.length) / 864e5 : null;
+  $("#anEng").innerHTML = kvRows([
+    ["Total scans", fmtNum(scans.length)], ["Estimated unique visitors", fmtNum(uniq)],
+    ["Repeat scans", fmtNum(Math.max(0, scans.length - uniq))],
+    ["Scan-to-visit rate", scanToVisit === null ? "— (log distribution first)" : fmtPct(scanToVisit) + " <span class='tiny muted'>(unique visitors ÷ hangers distributed)</span>"],
+    ["Device breakdown", ov.scans_by_device.map((d) => esc(d.device) + " " + fmtNum(d.scans)).join(" · ") || "—"],
+    ["Avg time between repeat scans", avgGapDays === null ? "— (no repeat scans yet)" : avgGapDays.toFixed(1) + " days"],
+  ]);
+  // Funnel.
+  const maxStage = Math.max(1, ...fn.stages.map((s) => s.value));
+  $("#anFunnel").innerHTML = fn.stages.map((s, i) => {
+    const rate = i > 0 ? fn.rates[i - 1] : null;
+    return `<div class="funnel-step">
+      <div style="min-width:210px"><b>${esc(s.label)}</b><br><span class="badge ${s.source === "manual" ? "b-manual" : "b-measured"}">${s.source}</span></div>
+      <div class="funnel-bar" style="width:${Math.max(2, (s.value / maxStage) * 55)}%"></div>
+      <div style="min-width:90px;text-align:right"><b>${s.value === 0 ? "—" : fmtNum(s.value)}</b></div>
+      <div class="muted small" style="min-width:150px">${rate ? (rate.rate === null ? "—" : fmtPct(rate.rate) + " from previous") : ""}</div>
+    </div>`;
+  }).join("") + '<p class="tiny muted">A "—" means no data recorded for that stage yet. It is never estimated or invented.</p>';
+  // Revenue.
+  $("#anRev").innerHTML = kvRows([
+    ["Paying customers", fmtNum(rv.active_paying)], ["Active members", fmtNum(rv.active_customers)],
+    ["Monthly recurring revenue (MRR)", "<b>" + fmtMoney(rv.mrr) + "</b>"],
+    ["Total revenue (sales)", fmtMoney(rv.total_revenue)],
+    ["Avg revenue / customer", fmtMoney(rv.avg_revenue_per_customer)],
+    ["Customer acquisition cost (CAC)", rv.cac === null ? "—" : fmtMoney(rv.cac)],
+    ["Revenue / 100 hangers", rv.revenue_per_100_hangers === null ? "—" : fmtMoney(rv.revenue_per_100_hangers)],
+    ["ROAS", rv.roas === null ? "—" : rv.roas.toFixed(2) + "×"],
+    ["LTV (estimate)", fmtMoney(rv.ltv_estimate)],
+    ["Churn rate", fmtPct(rv.churn_rate * 100)], ["Retention rate", fmtPct(rv.retention_rate * 100)],
+  ]);
+  // Profit.
+  const opEx = Number($("#opEx").value) || 0;
+  const profit = rv.total_revenue - rv.ad_spend - opEx;
+  $("#anProfit").innerHTML = kvRows([
+    ["Attributed revenue", fmtMoney(rv.total_revenue)],
+    ["Advertising spend", "− " + fmtMoney(rv.ad_spend)],
+    ["Operating expenses", "− " + fmtMoney(opEx)],
+    ["Net profit", "<b>" + fmtMoney(profit) + "</b>"],
+  ]);
+  $("#opEx").oninput = () => renderAnalytics();
+  // Comparison table.
+  const by = $("#cmpBy").value;
+  const groups = new Map();
+  const keyOf = by === "neighborhood"
+    ? (x) => x.neighborhood || "—"
+    : (x) => campName(x.campaign_id);
+  for (const d of dist) {
+    const k = keyOf(d);
+    const g = groups.get(k) || { name: k, distributed: 0, spend: 0 };
+    g.distributed += Number(d.distributed) || 0;
+    g.spend += (Number(d.print_cost) || 0) + (Number(d.distribution_cost) || 0);
+    groups.set(k, g);
+  }
+  for (const s of scans) {
+    const k = by === "neighborhood" ? (s.neighborhood || "—") : campName(s.campaign_id);
+    const g = groups.get(k) || { name: k, distributed: 0, spend: 0 };
+    g.scans = (g.scans || 0) + 1;
+    groups.set(k, g);
+  }
+  const uniqBy = new Map();
+  for (const s of scans) {
+    const k = by === "neighborhood" ? (s.neighborhood || "—") : campName(s.campaign_id);
+    if (!uniqBy.has(k)) uniqBy.set(k, new Set());
+    uniqBy.get(k).add(s.visitor_hash);
+  }
+  for (const c of CACHE.customers) {
+    const k = by === "neighborhood" ? (c.neighborhood || "—") : campName(c.campaign_id);
+    const g = groups.get(k) || { name: k, distributed: 0, spend: 0 };
+    g.members = (g.members || 0) + 1;
+    if (c.status === "active" && (Number(c.subscription_price) || 0) > 0) {
+      g.paying = (g.paying || 0) + 1;
+      g.mrr = (g.mrr || 0) + (Number(c.subscription_price) || 0);
+    }
+    groups.set(k, g);
+  }
+  const rows = [...groups.values()].map((g) => ({
+    ...g,
+    scans: g.scans || 0, uniques: uniqBy.get(g.name) ? uniqBy.get(g.name).size : 0,
+    members: g.members || 0, paying: g.paying || 0, mrr: g.mrr || 0,
+    cac: (g.paying || 0) > 0 ? g.spend / g.paying : null,
+  }));
+  $("#anCompare").innerHTML = rows.length ? `<table><thead><tr><th>${by === "neighborhood" ? "Neighborhood" : "Campaign"}</th><th class="num">Distributed</th><th class="num">Scans</th><th class="num">Uniques</th><th class="num">Members</th><th class="num">Paying</th><th class="num">MRR</th><th class="num">Ad spend</th><th class="num">CAC</th></tr></thead><tbody>${
+    rows.sort((a, b) => b.paying - a.paying || b.scans - a.scans).map((g) => `<tr><td><b>${esc(g.name)}</b></td><td class="num">${fmtNum(g.distributed)}</td><td class="num">${fmtNum(g.scans)}</td><td class="num">${fmtNum(g.uniques)}</td><td class="num">${fmtNum(g.members)}</td><td class="num">${fmtNum(g.paying)}</td><td class="num">${fmtMoney(g.mrr)}</td><td class="num">${fmtMoney(g.spend)}</td><td class="num">${g.cac === null ? "—" : fmtMoney(g.cac)}</td></tr>`).join("")
+  }</tbody></table>` : '<p class="muted">No data yet — log distribution and add customers to compare.</p>';
+  $("#cmpBy").onchange = () => renderAnalytics();
+  // Charts.
+  const membersByMonth = new Map();
+  for (const c of CACHE.customers) {
+    const m = (c.signup_date || "").slice(0, 7);
+    if (m) membersByMonth.set(m, (membersByMonth.get(m) || 0) + 1);
+  }
+  const mKeys = [...membersByMonth.keys()].sort();
+  makeChart("chartMembers", { type: "bar", data: { labels: mKeys, datasets: [{ label: "New members", data: mKeys.map((k) => membersByMonth.get(k)), backgroundColor: "#22d3ee" }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+  const revKeys = rv.monthly_revenue.map((r) => r.m);
+  makeChart("chartRevenue", { type: "line", data: { labels: revKeys, datasets: [{ label: "Revenue", data: rv.monthly_revenue.map((r) => r.revenue), borderColor: "#34d399", backgroundColor: "rgba(52,211,153,.15)", fill: true, tension: 0.3 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+  const convNb = rows.map((g) => ({ name: g.name, rate: (g.uniques || 0) > 0 ? ((g.paying || 0) / g.uniques) * 100 : 0 }));
+  makeChart("chartConvNb", { type: "bar", data: { labels: convNb.map((x) => x.name), datasets: [{ label: "Unique → paying (%)", data: convNb.map((x) => +x.rate.toFixed(1)), backgroundColor: "#8b5cf6" }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+  const cacRows = rows.filter((g) => g.cac !== null);
+  makeChart("chartCac", { type: "bar", data: { labels: cacRows.map((x) => x.name), datasets: [{ label: "CAC ($)", data: cacRows.map((x) => +x.cac.toFixed(2)), backgroundColor: "#fb923c" }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+  // Insights.
+  const insights = [];
+  if (rows.length) {
+    const bestPaying = [...rows].sort((a, b) => b.paying - a.paying)[0];
+    if (bestPaying && bestPaying.paying > 0) insights.push(`<b>${esc(bestPaying.name)}</b> produces the most paying customers (${bestPaying.paying}). Consider sending more door hangers there.`);
+    const bestRate = [...rows].filter((g) => (g.uniques || 0) >= 5).sort((a, b) => ((b.paying || 0) / (b.uniques || 1)) - ((a.paying || 0) / (a.uniques || 1)))[0];
+    if (bestRate && bestRate.paying > 0) insights.push(`<b>${esc(bestRate.name)}</b> has the highest scan-to-customer conversion (${fmtPct(((bestRate.paying || 0) / (bestRate.uniques || 1)) * 100)} of unique visitors became paying customers).`);
+    const cheapest = [...rows].filter((g) => g.cac !== null).sort((a, b) => a.cac - b.cac)[0];
+    if (cheapest) insights.push(`Lowest acquisition cost: <b>${esc(cheapest.name)}</b> at ${fmtMoney(cheapest.cac)} per paying customer.`);
+    const mostMrr = [...rows].sort((a, b) => b.mrr - a.mrr)[0];
+    if (mostMrr && mostMrr.mrr > 0) insights.push(`Most recurring revenue: <b>${esc(mostMrr.name)}</b> at ${fmtMoney(mostMrr.mrr)}/month.`);
+    const noConvert = rows.filter((g) => (g.scans || 0) >= 20 && (g.paying || 0) === 0);
+    for (const g of noConvert) insights.push(`<b>${esc(g.name)}</b> is generating scans (${fmtNum(g.scans)}) but no paying customers yet — check the Skool landing message or follow-up for that area.`);
+  }
+  $("#anInsights").innerHTML = insights.length
+    ? "<ul>" + insights.map((s) => `<li style="margin-bottom:8px">${s}</li>`).join("") + "</ul>"
+    : '<p class="muted">Add distribution, scans and customers to see insights here.</p>';
+}
+
+/* ================= CUSTOMERS & SALES ================= */
+async function renderCustomers() {
+  campaignOptions("#cuCamp", true);
+  const custs = CACHE.customers;
+  $("#saCust").innerHTML = custs.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} — ${esc(c.neighborhood || "—")}</option>`).join("");
+  $("#custTable").innerHTML = custs.length ? `<table><thead><tr><th>Name</th><th>Neighborhood</th><th>Campaign</th><th>Signup</th><th class="num">Price/mo</th><th>Status</th><th></th></tr></thead><tbody>${
+    custs.map((c) => `<tr><td><b>${esc(c.name)}</b><br><span class="tiny muted">${esc(c.notes || "")}</span></td><td>${esc(c.neighborhood || "—")}</td><td>${esc(campName(c.campaign_id))}</td><td>${esc(c.signup_date || "—")}</td><td class="num">${fmtMoney(c.subscription_price)}</td><td><span class="badge ${c.status === "active" ? "b-active" : "b-paused"}">${esc(c.status)}</span></td><td style="white-space:nowrap"><button class="ghost sm" data-cust-status="${esc(c.id)}">Cycle status</button><button class="danger sm" data-cust-del="${esc(c.id)}">Delete</button></td></tr>`).join("")
+  }</tbody></table>` : '<p class="muted">No customers yet. Add one above — members and paying subscribers are entered manually because Skool does not reliably attribute signups to a QR scan.</p>';
+  const sales = CACHE.sales;
+  $("#saleTable").innerHTML = sales.length ? `<table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th class="num">Amount</th><th></th></tr></thead><tbody>${
+    [...sales].sort((a, b) => String(b.sale_date).localeCompare(String(a.sale_date))).map((s) => {
+      const c = custs.find((x) => String(x.id) === String(s.customer_id));
+      return `<tr><td>${esc(s.sale_date || "—")}</td><td>${esc(c ? c.name : s.customer_id)}</td><td>${esc(s.type)}</td><td class="num">${s.type === "refund" ? "−" : ""}${fmtMoney(s.amount)}</td><td><button class="danger sm" data-sale-del="${esc(s.id)}">Delete</button></td></tr>`;
+    }).join("")
+  }</tbody></table>` : '<p class="muted">No sales recorded yet.</p>';
+}
+$("#custForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await DB.create("customers", {
+      name: $("#cuName").value.trim(), neighborhood: $("#cuNb").value.trim(),
+      campaign_id: $("#cuCamp").value || null, signup_date: $("#cuDate").value || todayStr(),
+      subscription_price: Number($("#cuPrice").value) || 0, status: $("#cuStatus").value,
+      notes: $("#cuNotes").value.trim(),
+    });
+    $("#cuMsg").textContent = "Customer added.";
+    e.target.reset();
+    await refreshCache(); renderCustomers();
+  } catch (err) { $("#cuMsg").textContent = "Error: " + err.message; }
+});
+$("#saleForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await DB.create("sales", {
+      customer_id: $("#saCust").value, amount: Number($("#saAmt").value) || 0,
+      sale_date: $("#saDate").value || todayStr(), type: $("#saType").value,
+    });
+    $("#saMsg").textContent = "Sale recorded.";
+    e.target.reset();
+    await refreshCache(); renderCustomers();
+  } catch (err) { $("#saMsg").textContent = "Error: " + err.message; }
+});
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button[data-cust-status],button[data-cust-del],button[data-sale-del]");
+  if (!t) return;
+  try {
+    if (t.dataset.custStatus) {
+      const c = CACHE.customers.find((x) => x.id === t.dataset.custStatus);
+      const next = c.status === "active" ? "cancelled" : (c.status === "cancelled" ? "refunded" : "active");
+      await DB.update("customers", c.id, { status: next });
+    } else if (t.dataset.custDel) {
+      if (!confirm("Delete this customer and their sales?")) return;
+      await DB.remove("customers", t.dataset.custDel);
+    } else if (t.dataset.saleDel) {
+      await DB.remove("sales", t.dataset.saleDel);
+    }
+    await refreshCache(); renderCustomers();
+  } catch (err) { alert("Error: " + err.message); }
+});
+
+/* ================= DISTRIBUTION ================= */
+async function renderDistribution() {
+  campaignOptions("#diCamp");
+  const rows = CACHE.distribution;
+  $("#distTable").innerHTML = rows.length ? `<table><thead><tr><th>Date</th><th>Campaign</th><th>Neighborhood</th><th class="num">Printed</th><th class="num">Distributed</th><th class="num">Houses</th><th class="num">Print $</th><th class="num">Dist. $</th><th></th></tr></thead><tbody>${
+    [...rows].sort((a, b) => String(b.dist_date).localeCompare(String(a.dist_date))).map((d) => `<tr><td>${esc(d.dist_date || "—")}</td><td>${esc(campName(d.campaign_id))}</td><td>${esc(d.neighborhood || "—")}</td><td class="num">${fmtNum(d.printed)}</td><td class="num">${fmtNum(d.distributed)}</td><td class="num">${fmtNum(d.houses_reached)}</td><td class="num">${fmtMoney(d.print_cost)}</td><td class="num">${fmtMoney(d.distribution_cost)}</td><td><button class="danger sm" data-dist-del="${esc(d.id)}">Delete</button></td></tr>`).join("")
+  }</tbody></table>` : '<p class="muted">No distribution logged yet.</p>';
+  const printed = rows.reduce((a, d) => a + (Number(d.printed) || 0), 0);
+  const distributed = rows.reduce((a, d) => a + (Number(d.distributed) || 0), 0);
+  const spend = rows.reduce((a, d) => a + (Number(d.print_cost) || 0) + (Number(d.distribution_cost) || 0), 0);
+  $("#distTotals").innerHTML = kvRows([
+    ["Total printed", fmtNum(printed)], ["Total distributed", fmtNum(distributed)],
+    ["Total ad spend", "<b>" + fmtMoney(spend) + "</b>"],
+    ["Cost per 100 distributed", distributed > 0 ? fmtMoney((spend / distributed) * 100) : "—"],
+  ]);
+}
+$("#distForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await DB.create("distribution", {
+      campaign_id: $("#diCamp").value || null, neighborhood: $("#diNb").value.trim(),
+      dist_date: $("#diDate").value || todayStr(),
+      printed: Number($("#diPrinted").value) || 0, distributed: Number($("#diDist").value) || 0,
+      houses_reached: Number($("#diHouses").value) || 0,
+      print_cost: Number($("#diPrintCost").value) || 0, distribution_cost: Number($("#diDistCost").value) || 0,
+    });
+    $("#diMsg").textContent = "Distribution logged.";
+    e.target.reset();
+    await refreshCache(); renderDistribution();
+  } catch (err) { $("#diMsg").textContent = "Error: " + err.message; }
+});
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button[data-dist-del]");
+  if (!t) return;
+  await DB.remove("distribution", t.dataset.distDel);
+  await refreshCache(); renderDistribution();
+});
+
+/* ================= CSV EXPORT (client-side) ================= */
+function toCsv(cols, rows) {
+  const escCsv = (v) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  return [cols.join(","), ...rows.map((r) => cols.map((c) => escCsv(r[c])).join(","))].join("\r\n");
+}
+function downloadCsv(filename, csv) {
+  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), filename);
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button[data-exp]");
+  if (!t) return;
+  const type = t.dataset.exp;
+  if (MODE === "live") {
+    // Server-side export (authoritative, includes all rows).
+    try {
+      const res = await fetch(settings.apiUrl + "/api/export/csv?type=" + type, { headers: { Authorization: "Bearer " + settings.token } });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const blob = await res.blob();
+      downloadBlob(blob, type + ".csv");
+      return;
+    } catch (err) { alert("Live export failed (" + err.message + ") — falling back to local data."); }
+  }
+  if (type === "scans") downloadCsv("scans.csv", toCsv(["id", "link_id", "campaign_id", "neighborhood", "country", "region", "city", "device", "browser", "os", "is_bot", "scanned_at"], CACHE.scans));
+  if (type === "customers") downloadCsv("customers.csv", toCsv(["id", "name", "neighborhood", "campaign_id", "signup_date", "subscription_price", "status", "notes"], CACHE.customers));
+  if (type === "sales") downloadCsv("sales.csv", toCsv(["id", "customer_id", "amount", "sale_date", "type"], CACHE.sales));
+  if (type === "distribution") downloadCsv("distribution.csv", toCsv(["id", "campaign_id", "neighborhood", "printed", "distributed", "houses_reached", "print_cost", "distribution_cost", "dist_date"], CACHE.distribution));
+});
+
+/* ================= SETTINGS ================= */
+$("#setSave").addEventListener("click", async () => {
+  const url = $("#setApiUrl").value.trim().replace(/\/$/, "");
+  const token = $("#setToken").value;
+  settings.apiUrl = url;
+  if (token) settings.token = token;
+  $("#setMsg").textContent = "Testing connection…";
+  await detectMode();
+  if (MODE === "live") {
+    $("#setMsg").textContent = "Connected. Live mode enabled.";
+    await refreshCache();
+    renderOverview();
+  } else {
+    $("#setMsg").textContent = "Could not reach the Worker. Check the URL and password, then try again.";
+  }
+});
+$("#setDisconnect").addEventListener("click", async () => {
+  settings.apiUrl = ""; settings.token = "";
+  $("#setApiUrl").value = ""; $("#setToken").value = "";
+  await detectMode();
+  await refreshCache(); renderOverview();
+});
+$("#setDestSave").addEventListener("click", () => {
+  settings.defaultDest = $("#setDest").value.trim() || DEFAULT_DEST;
+  $("#setDest").value = settings.defaultDest;
+});
+$("#demoLoad").addEventListener("click", async () => {
+  seedDemo();
+  await refreshCache();
+  renderOverview();
+  alert("Demo data loaded. Explore the tabs — Overview, Analytics, Customers & Sales all have sample data.");
+});
+$("#demoClear").addEventListener("click", async () => {
+  if (!confirm("Clear all local/demo data in this browser?")) return;
+  clearDemo();
+  await refreshCache();
+  renderOverview();
+});
+$("#setShowBots").addEventListener("change", (e) => {
+  settings.showBots = e.target.checked;
+  renderOverview();
+  const active = document.querySelector("section.tab.on");
+  if (active) renderTab(active.id.replace("tab-", ""));
+});
+
+/* ================= INIT ================= */
+async function init() {
+  $("#setApiUrl").value = settings.apiUrl;
+  $("#setDest").value = settings.defaultDest;
+  $("#setShowBots").checked = settings.showBots;
+  $("#cfDest").placeholder = settings.defaultDest;
+  await detectMode();
+  // If there is no data at all (fresh browser), offer demo data but do
+  // not auto-load it — the banner explains how to load it.
+  await refreshCache();
+  readDesignFromControls();
+  refreshTemplates();
+  renderOverview();
+}
+init();
+</script>
+</body>
+</html>
