@@ -86,6 +86,15 @@ canvas.qr{max-width:100%;height:auto;display:block;background:transparent}
 .funnel-bar{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--accent),#f59e0b);min-width:4px}
 footer{max-width:1240px;margin:0 auto;padding:24px 18px 40px;color:var(--muted);font-size:13px}
 .libwarn{background:#f8717115;border:1px solid #f8717155;color:#fecaca;border-radius:9px;padding:10px 12px;margin:12px 0;font-size:13px}
+/* ---- QR designer: shape picker thumbnail grids ---- */
+.shape-group{margin-bottom:14px}
+.shape-label{font-size:13px;color:var(--muted);margin:0 0 6px}
+.shape-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.shape-thumb{background:#262a33;border:2px solid transparent;border-radius:8px;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;min-width:0}
+.shape-thumb:hover{border-color:#3b4252}
+.shape-thumb.sel{border-color:#2f9bff;box-shadow:0 0 0 1px #2f9bff}
+.shape-thumb canvas{width:100%;height:100%;display:block;border-radius:4px;background:#fff}
+
 </style>
 </head>
 <body>
@@ -197,17 +206,18 @@ footer{max-width:1240px;margin:0 auto;padding:24px 18px 40px;color:var(--muted);
       </div>
 
       <div class="card">
-        <h2>Modules &amp; eyes</h2>
-        <div class="field"><label>Module shape</label>
-          <select id="dModule"><option value="square">Square</option><option value="dots">Dots (circles)</option><option value="rounded">Rounded</option></select>
+        <h2>Customize design</h2>
+        <div class="shape-group">
+          <div class="shape-label">Body Shape</div>
+          <div class="shape-grid" id="bodyGrid" role="radiogroup" aria-label="Body shape"></div>
         </div>
-        <div class="row">
-          <div class="field"><label>Eye outer shape</label>
-            <select id="dEyeOuter"><option value="square">Square</option><option value="rounded">Rounded</option><option value="circle">Circle</option></select>
-          </div>
-          <div class="field"><label>Eye inner shape</label>
-            <select id="dEyeInner"><option value="square">Square</option><option value="rounded">Rounded</option><option value="circle">Circle / dot</option></select>
-          </div>
+        <div class="shape-group">
+          <div class="shape-label">Eye Frame Shape</div>
+          <div class="shape-grid" id="eyeFrameGrid" role="radiogroup" aria-label="Eye frame shape"></div>
+        </div>
+        <div class="shape-group">
+          <div class="shape-label">Eye Ball Shape</div>
+          <div class="shape-grid" id="eyeBallGrid" role="radiogroup" aria-label="Eye ball shape"></div>
         </div>
         <div class="row">
           <div class="field"><label>Eye color</label><input type="color" id="dEyeColor" value="#000000"></div>
@@ -908,6 +918,41 @@ let design = defaultDesign();
 let logoImg = null;      // HTMLImageElement (uploaded logo)
 let logoDataUrl = "";    // data URL for SVG/PDF embedding
 
+/* ----- shape vocabularies (thumbnail grids in the designer) ----- */
+const BODY_SHAPES = [
+  { id: "square", label: "Square" }, { id: "dots", label: "Dots" },
+  { id: "rounded", label: "Rounded" }, { id: "diamond", label: "Diamond" },
+  { id: "dots-sm", label: "Small dots" }, { id: "star", label: "Star" },
+  { id: "leaf", label: "Leaf" }, { id: "cross", label: "Cross" },
+  { id: "bars-h", label: "Horizontal bars" }, { id: "bars-v", label: "Vertical bars" },
+  { id: "blob", label: "Blob" }, { id: "triangle", label: "Triangle" },
+];
+const EYE_FRAME_SHAPES = [
+  { id: "square", label: "Square" }, { id: "rounded", label: "Rounded" },
+  { id: "rounded-sm", label: "Rounded (small)" }, { id: "circle", label: "Circle" },
+  { id: "leaf", label: "Leaf" }, { id: "octagon", label: "Octagon" },
+  { id: "diamond", label: "Diamond" }, { id: "dots", label: "Dotted" },
+  { id: "double", label: "Double" }, { id: "cut", label: "Cut corner" },
+];
+const EYE_BALL_SHAPES = [
+  { id: "square", label: "Square" }, { id: "rounded", label: "Rounded" },
+  { id: "circle", label: "Circle" }, { id: "dots", label: "Dots" },
+  { id: "leaf", label: "Leaf" }, { id: "diamond", label: "Diamond" },
+  { id: "bars-h", label: "Horizontal bars" }, { id: "bars-v", label: "Vertical bars" },
+  { id: "cross", label: "Cross" }, { id: "star", label: "Star" },
+  { id: "triangle", label: "Triangle" }, { id: "ring", label: "Ring" },
+];
+/* Fixed 9x9 pseudo-random patch used for the body-shape thumbnails, so the
+   shape — not the data — is what differs between tiles. */
+const THUMB_PATTERN = [
+  "110100101", "011010110", "101100011",
+  "010011101", "110101010", "001110101",
+  "101011100", "011001011", "100110110",
+];
+function validShape(list, id, fallback) {
+  return list.some((s) => s.id === id) ? id : fallback;
+}
+
 function hexToRgb(hex) {
   const h = hex.replace("#", "");
   const v = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
@@ -969,7 +1014,11 @@ function readDesignFromControls() {
     fg: $("#dFg").value, bg: $("#dBg").value, transparent: $("#dTransparent").checked,
     gradient: $("#dGradient").checked, grad1: $("#dGrad1").value, grad2: $("#dGrad2").value,
     gradAngle: Number($("#dGradAngle").value), gradType: $("#dGradType").value,
-    module: $("#dModule").value, eyeOuter: $("#dEyeOuter").value, eyeInner: $("#dEyeInner").value,
+    // Body / eye shapes come from the thumbnail grids (kept in `design`,
+    // validated here so an old template with a retired shape falls back).
+    module: validShape(BODY_SHAPES, design.module, "square"),
+    eyeOuter: validShape(EYE_FRAME_SHAPES, design.eyeOuter, "square"),
+    eyeInner: validShape(EYE_BALL_SHAPES, design.eyeInner, "square"),
     eyeColor: $("#dEyeColor").value, eyeInnerColor: $("#dEyeInnerColor").value, eyeMatch: $("#dEyeMatch").checked,
     ec: logoImg ? "H" : $("#dEC").value,
     quiet: Number($("#dQuiet").value),
@@ -987,13 +1036,143 @@ function applyDesignToControls() {
   $("#dGradient").checked = design.gradient;
   $("#dGrad1").value = design.grad1; $("#dGrad2").value = design.grad2;
   $("#dGradAngle").value = design.gradAngle; $("#dGradType").value = design.gradType;
-  $("#dModule").value = design.module; $("#dEyeOuter").value = design.eyeOuter; $("#dEyeInner").value = design.eyeInner;
   $("#dEyeColor").value = design.eyeColor; $("#dEyeInnerColor").value = design.eyeInnerColor;
   $("#dEyeMatch").checked = design.eyeMatch;
   $("#dEC").value = design.ec; $("#dQuiet").value = String(design.quiet);
   $("#dLogoSize").value = design.logoSize; $("#dLogoBg").checked = design.logoBg;
+  markShapeSelection();
   readDesignFromControls();
 }
+
+/* ----- shape picker grids (visual thumbnails) ----- */
+/* Run-based bars on the fixed 9x9 thumbnail patch. */
+function drawThumbBars(ctx, shape, cell) {
+  const n = 9;
+  const dark = (r, c) => r >= 0 && r < n && c >= 0 && c < n && THUMB_PATTERN[r][c] === "1";
+  if (shape === "bars-h") {
+    for (let r = 0; r < n; r++) {
+      let c = 0;
+      while (c < n) {
+        if (!dark(r, c)) { c++; continue; }
+        let c2 = c;
+        while (dark(r, c2 + 1)) c2++;
+        roundRectPath(ctx, c * cell, r * cell, (c2 - c + 1) * cell, cell, cell * 0.5);
+        ctx.fill();
+        c = c2 + 1;
+      }
+    }
+  } else {
+    for (let c = 0; c < n; c++) {
+      let r = 0;
+      while (r < n) {
+        if (!dark(r, c)) { r++; continue; }
+        let r2 = r;
+        while (dark(r2 + 1, c)) r2++;
+        roundRectPath(ctx, c * cell, r * cell, cell, (r2 - r + 1) * cell, cell * 0.5);
+        ctx.fill();
+        r = r2 + 1;
+      }
+    }
+  }
+}
+/* Body-shape thumbnail: the fixed 9x9 patch in that shape, black on white. */
+function renderBodyThumb(canvas, shape) {
+  const s = canvas.width;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, s, s);
+  ctx.fillStyle = "#000000";
+  const n = 9, cell = s / n;
+  if (shape === "bars-h" || shape === "bars-v") {
+    drawThumbBars(ctx, shape, cell);
+  } else {
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if (THUMB_PATTERN[r][c] !== "1") continue;
+      drawCellShape(ctx, shape, c * cell, r * cell, cell);
+    }
+  }
+}
+/* Eye-frame thumbnail: one 7x7 eye in that frame shape, plain square
+   eyeball, so the frame is what you judge. */
+function renderEyeFrameThumb(canvas, shape) {
+  const s = canvas.width;
+  const ctx = canvas.getContext("2d");
+  const cell = s / 7;
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, s, s);
+  ctx.fillStyle = "#000000";
+  if (shape === "dots") {
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+      if (!(r === 0 || r === 6 || c === 0 || c === 6)) continue;
+      ctx.beginPath();
+      ctx.arc((c + 0.5) * cell, (r + 0.5) * cell, cell * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (shape === "double") {
+    eyeFramePath(ctx, "square", 0, 0, 7 * cell); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    eyeFramePath(ctx, "square", cell, cell, 5 * cell); ctx.fill();
+    ctx.strokeStyle = "#000000"; ctx.lineWidth = cell * 0.7;
+    ctx.strokeRect(cell * 1.5, cell * 1.5, cell * 4, cell * 4);
+  } else {
+    eyeFramePath(ctx, shape, 0, 0, 7 * cell); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    eyeFramePath(ctx, shape, cell, cell, 5 * cell); ctx.fill();
+  }
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(2 * cell, 2 * cell, 3 * cell, 3 * cell);
+}
+/* Eye-ball thumbnail: the 3x3 eyeball shape, centred, black on white. */
+function renderEyeBallThumb(canvas, shape) {
+  const s = canvas.width;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, s, s);
+  const box = s * 0.82, cell = box / 3, off = (s - box) / 2;
+  drawEyeBall(ctx, shape, off, off, cell, "#000000", "#ffffff");
+}
+function markShapeSelection() {
+  const mark = (gridId, value) => {
+    const grid = $(gridId);
+    if (!grid) return;
+    grid.querySelectorAll(".shape-thumb").forEach((b) => {
+      const on = b.dataset.value === value;
+      b.classList.toggle("sel", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  };
+  mark("#bodyGrid", validShape(BODY_SHAPES, design.module, "square"));
+  mark("#eyeFrameGrid", validShape(EYE_FRAME_SHAPES, design.eyeOuter, "square"));
+  mark("#eyeBallGrid", validShape(EYE_BALL_SHAPES, design.eyeInner, "square"));
+}
+function buildShapeGrids() {
+  const mk = (gridId, list, key, renderThumb) => {
+    const grid = $(gridId);
+    if (!grid) return;
+    grid.innerHTML = "";
+    for (const opt of list) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "shape-thumb";
+      b.dataset.value = opt.id;
+      b.title = opt.label;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-label", opt.label);
+      const cv = document.createElement("canvas");
+      cv.width = 96; cv.height = 96;
+      b.appendChild(cv);
+      renderThumb(cv, opt.id);
+      b.addEventListener("click", () => {
+        design[key] = opt.id;
+        markShapeSelection();
+        renderQR();
+      });
+      grid.appendChild(b);
+    }
+  };
+  mk("#bodyGrid", BODY_SHAPES, "module", renderBodyThumb);
+  mk("#eyeFrameGrid", EYE_FRAME_SHAPES, "eyeOuter", renderEyeFrameThumb);
+  mk("#eyeBallGrid", EYE_BALL_SHAPES, "eyeInner", renderEyeBallThumb);
+  markShapeSelection();
+}
+
 $$("#tab-designer input, #tab-designer select").forEach((el) => el.addEventListener("input", () => { readDesignFromControls(); renderQR(); }));
 $$("#tab-designer input, #tab-designer select").forEach((el) => el.addEventListener("change", () => { readDesignFromControls(); renderQR(); }));
 
@@ -1065,42 +1244,232 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
+/* ----- shape drawing (shared by the live preview, thumbnails and SVG) ----- */
+/* Rect with per-corner radii (tl, tr, br, bl). */
+function roundRectCorners(ctx, x, y, w, h, tl, tr, br, bl) {
+  tl = Math.min(tl, w / 2, h / 2); tr = Math.min(tr, w / 2, h / 2);
+  br = Math.min(br, w / 2, h / 2); bl = Math.min(bl, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + w - tr, y);
+  if (tr) ctx.arcTo(x + w, y, x + w, y + tr, tr); else ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w, y + h - br);
+  if (br) ctx.arcTo(x + w, y + h, x + w - br, y + h, br); else ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x + bl, y + h);
+  if (bl) ctx.arcTo(x, y + h, x, y + h - bl, bl); else ctx.lineTo(x, y + h);
+  ctx.lineTo(x, y + tl);
+  if (tl) ctx.arcTo(x, y, x + tl, y, tl); else ctx.lineTo(x, y);
+  ctx.closePath();
+}
+/* Leaf / petal: two quadratic curves meeting at opposite corners. */
+function leafPath(ctx, x, y, w, h) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y);
+  ctx.closePath();
+}
+/* 4-point star centred at (cx, cy). */
+function starPath(ctx, cx, cy, rOuter, rInner) {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 - Math.PI / 2;
+    const r = i % 2 === 0 ? rOuter : rInner;
+    const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+/* Draw one body module cell. (bars-h / bars-v are run-based — see drawBarRuns.) */
 function drawCellShape(ctx, shape, x, y, cell) {
+  const cx = x + cell / 2, cy = y + cell / 2;
   if (shape === "dots") {
-    ctx.beginPath();
-    ctx.arc(x + cell / 2, y + cell / 2, cell * 0.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cell * 0.5, 0, Math.PI * 2); ctx.fill();
+  } else if (shape === "dots-sm") {
+    ctx.beginPath(); ctx.arc(cx, cy, cell * 0.32, 0, Math.PI * 2); ctx.fill();
   } else if (shape === "rounded") {
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, cell, cell, cell * 0.28); ctx.fill(); }
-    else ctx.fillRect(x, y, cell, cell);
+    roundRectPath(ctx, x, y, cell, cell, cell * 0.28); ctx.fill();
+  } else if (shape === "blob") {
+    roundRectPath(ctx, x, y, cell, cell, cell * 0.45); ctx.fill();
+  } else if (shape === "diamond") {
+    ctx.beginPath();
+    ctx.moveTo(cx, y); ctx.lineTo(x + cell, cy); ctx.lineTo(cx, y + cell); ctx.lineTo(x, cy);
+    ctx.closePath(); ctx.fill();
+  } else if (shape === "triangle") {
+    ctx.beginPath();
+    ctx.moveTo(cx, y + cell * 0.06); ctx.lineTo(x + cell * 0.94, y + cell * 0.94); ctx.lineTo(x + cell * 0.06, y + cell * 0.94);
+    ctx.closePath(); ctx.fill();
+  } else if (shape === "star") {
+    starPath(ctx, cx, cy, cell * 0.5, cell * 0.17); ctx.fill();
+  } else if (shape === "leaf") {
+    leafPath(ctx, x, y, cell, cell); ctx.fill();
+  } else if (shape === "cross") {
+    const t = cell * 0.34;
+    ctx.fillRect(cx - t / 2, y, t, cell);
+    ctx.fillRect(x, cy - t / 2, cell, t);
   } else {
     ctx.fillRect(x, y, cell, cell);
   }
 }
+/* Run-based bars: consecutive dark cells merge into one pill. */
+function drawBarRuns(ctx, qr, n, ox, oy, cell, horizontal) {
+  const dark = (r, c) => r >= 0 && r < n && c >= 0 && c < n && qr.isDark(r, c) && !isFinder(r, c, n);
+  if (horizontal) {
+    for (let r = 0; r < n; r++) {
+      let c = 0;
+      while (c < n) {
+        if (!dark(r, c)) { c++; continue; }
+        let c2 = c;
+        while (dark(r, c2 + 1)) c2++;
+        roundRectPath(ctx, ox + c * cell, oy + r * cell, (c2 - c + 1) * cell, cell, cell * 0.5);
+        ctx.fill();
+        c = c2 + 1;
+      }
+    }
+  } else {
+    for (let c = 0; c < n; c++) {
+      let r = 0;
+      while (r < n) {
+        if (!dark(r, c)) { r++; continue; }
+        let r2 = r;
+        while (dark(r2 + 1, c)) r2++;
+        roundRectPath(ctx, ox + c * cell, oy + r * cell, cell, (r2 - r + 1) * cell, cell * 0.5);
+        ctx.fill();
+        r = r2 + 1;
+      }
+    }
+  }
+}
+
+/* Path for an eye-frame shape inside a box (x, y, S). Used for the outer
+   7x7 frame and for the 5x5 separator (same shape, scaled). */
+function eyeFramePath(ctx, shape, x, y, S) {
+  const cx = x + S / 2, cy = y + S / 2;
+  ctx.beginPath();
+  if (shape === "circle") {
+    ctx.arc(cx, cy, S / 2, 0, Math.PI * 2);
+  } else if (shape === "rounded") {
+    roundRectPath(ctx, x, y, S, S, S * 0.2);
+  } else if (shape === "rounded-sm") {
+    roundRectPath(ctx, x, y, S, S, S * 0.1);
+  } else if (shape === "leaf") {
+    roundRectCorners(ctx, x, y, S, S, S * 0.28, 0, S * 0.28, 0);
+  } else if (shape === "octagon") {
+    const k = S / 7;
+    ctx.moveTo(x + k, y); ctx.lineTo(x + S - k, y); ctx.lineTo(x + S, y + k);
+    ctx.lineTo(x + S, y + S - k); ctx.lineTo(x + S - k, y + S); ctx.lineTo(x + k, y + S);
+    ctx.lineTo(x, y + S - k); ctx.lineTo(x, y + k); ctx.closePath();
+  } else if (shape === "diamond") {
+    ctx.moveTo(cx, y); ctx.lineTo(x + S, cy); ctx.lineTo(cx, y + S); ctx.lineTo(x, cy); ctx.closePath();
+  } else if (shape === "cut") {
+    const k = S * 0.22;
+    ctx.moveTo(x, y); ctx.lineTo(x + S - k, y); ctx.lineTo(x + S, y + k);
+    ctx.lineTo(x + S, y + S); ctx.lineTo(x, y + S); ctx.closePath();
+  } else {
+    ctx.rect(x, y, S, S);
+  }
+}
+/* Draw the outer 7x7 frame of one finder eye. */
+function drawEyeFrame(ctx, shape, ox, oy, cell, fill) {
+  const S = 7 * cell;
+  ctx.fillStyle = fill;
+  if (shape === "dots") {
+    // Dotted border: a dot at each perimeter cell centre.
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+      if (!(r === 0 || r === 6 || c === 0 || c === 6)) continue;
+      ctx.beginPath();
+      ctx.arc(ox + (c + 0.5) * cell, oy + (r + 0.5) * cell, cell * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
+  if (shape === "double") {
+    // Solid outer frame; the second outline is added by drawEye.
+    eyeFramePath(ctx, "square", ox, oy, S); ctx.fill();
+    return;
+  }
+  eyeFramePath(ctx, shape, ox, oy, S); ctx.fill();
+}
+/* Draw the inner 3x3 eyeball. holeFill is the background color for the
+   ring's hole, or null to erase (transparent background). */
+function drawEyeBall(ctx, shape, ex, ey, cell, fill, holeFill) {
+  const ES = 3 * cell, cx = ex + ES / 2, cy = ey + ES / 2;
+  ctx.fillStyle = fill;
+  if (shape === "circle") {
+    ctx.beginPath(); ctx.arc(cx, cy, ES / 2, 0, Math.PI * 2); ctx.fill();
+  } else if (shape === "rounded") {
+    roundRectPath(ctx, ex, ey, ES, ES, cell * 0.7); ctx.fill();
+  } else if (shape === "dots") {
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      ctx.beginPath();
+      ctx.arc(ex + (c + 0.5) * cell, ey + (r + 0.5) * cell, cell * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (shape === "leaf") {
+    leafPath(ctx, ex, ey, ES, ES); ctx.fill();
+  } else if (shape === "diamond") {
+    ctx.beginPath();
+    ctx.moveTo(cx, ey); ctx.lineTo(ex + ES, cy); ctx.lineTo(cx, ey + ES); ctx.lineTo(ex, cy);
+    ctx.closePath(); ctx.fill();
+  } else if (shape === "bars-h") {
+    for (let i = 0; i < 3; i++) {
+      roundRectPath(ctx, ex, ey + i * cell + cell * 0.15, ES, cell * 0.7, cell * 0.35); ctx.fill();
+    }
+  } else if (shape === "bars-v") {
+    for (let i = 0; i < 3; i++) {
+      roundRectPath(ctx, ex + i * cell + cell * 0.15, ey, cell * 0.7, ES, cell * 0.35); ctx.fill();
+    }
+  } else if (shape === "cross") {
+    const t = cell;
+    ctx.fillRect(cx - t / 2, ey, t, ES);
+    ctx.fillRect(ex, cy - t / 2, ES, t);
+  } else if (shape === "star") {
+    starPath(ctx, cx, cy, ES / 2, ES * 0.18); ctx.fill();
+  } else if (shape === "triangle") {
+    ctx.beginPath();
+    ctx.moveTo(cx, ey + cell * 0.15); ctx.lineTo(ex + ES - cell * 0.15, ey + ES - cell * 0.15); ctx.lineTo(ex + cell * 0.15, ey + ES - cell * 0.15);
+    ctx.closePath(); ctx.fill();
+  } else if (shape === "ring") {
+    ctx.beginPath(); ctx.arc(cx, cy, ES / 2, 0, Math.PI * 2); ctx.fill();
+    if (holeFill) {
+      ctx.fillStyle = holeFill;
+      ctx.beginPath(); ctx.arc(cx, cy, ES * 0.26, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.save(); ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath(); ctx.arc(cx, cy, ES * 0.26, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+  } else {
+    ctx.fillRect(ex, ey, ES, ES);
+  }
+}
+
 /* Draw one finder eye (7x7 block) with custom outer/inner shapes. */
 function drawEye(ctx, shape, ox, oy, cell, outerFill, innerFill) {
   const S = 7 * cell;
-  // Outer 7x7.
-  ctx.fillStyle = outerFill;
-  if (shape === "circle") { ctx.beginPath(); ctx.arc(ox + S / 2, oy + S / 2, S / 2, 0, Math.PI * 2); ctx.fill(); }
-  else if (shape === "rounded") { roundRectPath(ctx, ox, oy, S, S, cell * 1.4); ctx.fill(); }
-  else ctx.fillRect(ox, oy, S, S);
-  // Separator ring (5x5) — background color, or erase to transparent.
-  const ix = ox + cell, iy = oy + cell, IS = 5 * cell;
-  if (design.transparent) {
-    ctx.save(); ctx.globalCompositeOperation = "destination-out";
-    ctx.fillRect(ix, iy, IS, IS); ctx.restore();
-  } else {
-    ctx.fillStyle = design.bg;
-    ctx.fillRect(ix, iy, IS, IS);
+  const holeFill = design.transparent ? null : design.bg;
+  // Outer 7x7 frame.
+  drawEyeFrame(ctx, shape, ox, oy, cell, outerFill);
+  // Separator (5x5) — same shape as the frame, scaled; background color,
+  // or erased to transparent. Dotted frames have no solid frame to cut.
+  if (shape !== "dots") {
+    const ix = ox + cell, iy = oy + cell, IS = 5 * cell;
+    if (design.transparent) {
+      ctx.save(); ctx.globalCompositeOperation = "destination-out";
+      eyeFramePath(ctx, shape === "double" ? "square" : shape, ix, iy, IS); ctx.fill(); ctx.restore();
+    } else {
+      ctx.fillStyle = design.bg;
+      eyeFramePath(ctx, shape === "double" ? "square" : shape, ix, iy, IS); ctx.fill();
+    }
+  }
+  // Double frame: a second outline inside the separator.
+  if (shape === "double") {
+    ctx.strokeStyle = outerFill; ctx.lineWidth = cell * 0.7;
+    ctx.strokeRect(ox + cell * 1.5, oy + cell * 1.5, cell * 4, cell * 4);
   }
   // Inner 3x3 eyeball.
-  ctx.fillStyle = innerFill;
-  const ex = ox + 2 * cell, ey = oy + 2 * cell, ES = 3 * cell;
-  const innerShape = design.eyeInner;
-  if (innerShape === "circle") { ctx.beginPath(); ctx.arc(ex + ES / 2, ey + ES / 2, ES / 2, 0, Math.PI * 2); ctx.fill(); }
-  else if (innerShape === "rounded") { roundRectPath(ctx, ex, ey, ES, ES, cell * 0.7); ctx.fill(); }
-  else ctx.fillRect(ex, ey, ES, ES);
+  const ex = ox + 2 * cell, ey = oy + 2 * cell;
+  drawEyeBall(ctx, design.eyeInner, ex, ey, cell, innerFill, holeFill);
 }
 
 /* Core renderer: draws the QR into a canvas context at `size` px. */
@@ -1120,10 +1489,14 @@ function drawQRToCanvas(canvas, size) {
   const fill = moduleFill(ctx, size);
   // Modules (skip finder 7x7 blocks — eyes are drawn separately).
   ctx.fillStyle = fill;
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
-      drawCellShape(ctx, design.module, ox + c * cell, oy + r * cell, cell);
+  if (design.module === "bars-h" || design.module === "bars-v") {
+    drawBarRuns(ctx, qr, n, ox, oy, cell, design.module === "bars-h");
+  } else {
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
+        drawCellShape(ctx, design.module, ox + c * cell, oy + r * cell, cell);
+      }
     }
   }
   // Eyes.
@@ -1168,6 +1541,122 @@ function renderQR() {
   return ok;
 }
 
+/* ----- SVG shape helpers (mirror the canvas shapes) ----- */
+function svgNum(n) { return +n.toFixed(2); }
+function starPointsStr(cx, cy, rOuter, rInner) {
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 - Math.PI / 2;
+    const r = i % 2 === 0 ? rOuter : rInner;
+    pts.push(svgNum(cx + Math.cos(a) * r) + "," + svgNum(cy + Math.sin(a) * r));
+  }
+  return pts.join(" ");
+}
+/* One body module cell at (x, y) in module units. */
+function svgBodyCell(shape, x, y, fill) {
+  const cx = x + 0.5, cy = y + 0.5;
+  if (shape === "dots") return `<circle cx="${cx}" cy="${cy}" r="0.5" fill="${fill}"/>`;
+  if (shape === "dots-sm") return `<circle cx="${cx}" cy="${cy}" r="0.32" fill="${fill}"/>`;
+  if (shape === "rounded") return `<rect x="${x}" y="${y}" width="1" height="1" rx="0.28" fill="${fill}"/>`;
+  if (shape === "blob") return `<rect x="${x}" y="${y}" width="1" height="1" rx="0.45" fill="${fill}"/>`;
+  if (shape === "diamond") return `<polygon points="${cx},${y} ${x + 1},${cy} ${cx},${y + 1} ${x},${cy}" fill="${fill}"/>`;
+  if (shape === "triangle") return `<polygon points="${cx},${y + 0.06} ${x + 0.94},${y + 0.94} ${x + 0.06},${y + 0.94}" fill="${fill}"/>`;
+  if (shape === "star") return `<polygon points="${starPointsStr(cx, cy, 0.5, 0.17)}" fill="${fill}"/>`;
+  if (shape === "leaf") return `<path d="M ${x} ${y} Q ${x + 1} ${y} ${x + 1} ${y + 1} Q ${x} ${y + 1} ${x} ${y} Z" fill="${fill}"/>`;
+  if (shape === "cross") return `<rect x="${svgNum(cx - 0.17)}" y="${y}" width="0.34" height="1" fill="${fill}"/><rect x="${x}" y="${svgNum(cy - 0.17)}" width="1" height="0.34" fill="${fill}"/>`;
+  return `<rect x="${x}" y="${y}" width="1" height="1" fill="${fill}"/>`;
+}
+/* Run-based bars for SVG: one rounded rect per run of dark cells. */
+function svgBarRuns(qr, n, q, fill, horizontal) {
+  const parts = [];
+  const dark = (r, c) => r >= 0 && r < n && c >= 0 && c < n && qr.isDark(r, c) && !isFinder(r, c, n);
+  if (horizontal) {
+    for (let r = 0; r < n; r++) {
+      let c = 0;
+      while (c < n) {
+        if (!dark(r, c)) { c++; continue; }
+        let c2 = c;
+        while (dark(r, c2 + 1)) c2++;
+        parts.push(`<rect x="${c + q}" y="${r + q}" width="${c2 - c + 1}" height="1" rx="0.5" fill="${fill}"/>`);
+        c = c2 + 1;
+      }
+    }
+  } else {
+    for (let c = 0; c < n; c++) {
+      let r = 0;
+      while (r < n) {
+        if (!dark(r, c)) { r++; continue; }
+        let r2 = r;
+        while (dark(r2 + 1, c)) r2++;
+        parts.push(`<rect x="${c + q}" y="${r + q}" width="1" height="${r2 - r + 1}" rx="0.5" fill="${fill}"/>`);
+        r = r2 + 1;
+      }
+    }
+  }
+  return parts;
+}
+/* One eye-frame shape inside a box (x, y, S) in module units. */
+function svgFrameShape(shape, x, y, S, fill) {
+  const cx = x + S / 2, cy = y + S / 2, f = svgNum;
+  if (shape === "circle") return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(S / 2)}" fill="${fill}"/>`;
+  if (shape === "rounded") return `<rect x="${f(x)}" y="${f(y)}" width="${f(S)}" height="${f(S)}" rx="${f(S * 0.2)}" fill="${fill}"/>`;
+  if (shape === "rounded-sm") return `<rect x="${f(x)}" y="${f(y)}" width="${f(S)}" height="${f(S)}" rx="${f(S * 0.1)}" fill="${fill}"/>`;
+  if (shape === "leaf") return `<path d="M ${f(x)} ${f(y)} Q ${f(x + S)} ${f(y)} ${f(x + S)} ${f(y + S)} Q ${f(x)} ${f(y + S)} ${f(x)} ${f(y)} Z" fill="${fill}"/>`;
+  if (shape === "octagon") {
+    const k = S / 7;
+    return `<polygon points="${f(x + k)},${f(y)} ${f(x + S - k)},${f(y)} ${f(x + S)},${f(y + k)} ${f(x + S)},${f(y + S - k)} ${f(x + S - k)},${f(y + S)} ${f(x + k)},${f(y + S)} ${f(x)},${f(y + S - k)} ${f(x)},${f(y + k)}" fill="${fill}"/>`;
+  }
+  if (shape === "diamond") return `<polygon points="${f(cx)},${f(y)} ${f(x + S)},${f(cy)} ${f(cx)},${f(y + S)} ${f(x)},${f(cy)}" fill="${fill}"/>`;
+  if (shape === "cut") {
+    const k = S * 0.22;
+    return `<polygon points="${f(x)},${f(y)} ${f(x + S - k)},${f(y)} ${f(x + S)},${f(y + k)} ${f(x + S)},${f(y + S)} ${f(x)},${f(y + S)}" fill="${fill}"/>`;
+  }
+  return `<rect x="${f(x)}" y="${f(y)}" width="${f(S)}" height="${f(S)}" fill="${fill}"/>`;
+}
+/* One eye (7x7) in SVG: outer frame, separator, inner eyeball. */
+function svgEye(shape, ex, ey, eyeFill, eyeInnerFill, bgFill, transparent) {
+  const parts = [];
+  const sepFill = transparent ? "none" : bgFill;
+  if (shape === "dots") {
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+      if (!(r === 0 || r === 6 || c === 0 || c === 6)) continue;
+      parts.push(`<circle cx="${ex + c + 0.5}" cy="${ey + r + 0.5}" r="0.42" fill="${eyeFill}"/>`);
+    }
+  } else {
+    parts.push(svgFrameShape(shape === "double" ? "square" : shape, ex, ey, 7, eyeFill));
+    parts.push(svgFrameShape(shape === "double" ? "square" : shape, ex + 1, ey + 1, 5, sepFill));
+    if (shape === "double") {
+      parts.push(`<rect x="${ex + 1.5}" y="${ey + 1.5}" width="4" height="4" fill="none" stroke="${eyeFill}" stroke-width="0.7"/>`);
+    }
+  }
+  // Eyeball (3x3 at ex+2, ey+2).
+  const bx = ex + 2, by = ey + 2, bcx = bx + 1.5, bcy = by + 1.5, inner = design.eyeInner;
+  if (inner === "circle") parts.push(`<circle cx="${bcx}" cy="${bcy}" r="1.5" fill="${eyeInnerFill}"/>`);
+  else if (inner === "rounded") parts.push(`<rect x="${bx}" y="${by}" width="3" height="3" rx="0.7" fill="${eyeInnerFill}"/>`);
+  else if (inner === "dots") {
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      parts.push(`<circle cx="${bx + c + 0.5}" cy="${by + r + 0.5}" r="0.34" fill="${eyeInnerFill}"/>`);
+    }
+  }
+  else if (inner === "leaf") parts.push(`<path d="M ${bx} ${by} Q ${bx + 3} ${by} ${bx + 3} ${by + 3} Q ${bx} ${by + 3} ${bx} ${by} Z" fill="${eyeInnerFill}"/>`);
+  else if (inner === "diamond") parts.push(`<polygon points="${bcx},${by} ${bx + 3},${bcy} ${bcx},${by + 3} ${bx},${bcy}" fill="${eyeInnerFill}"/>`);
+  else if (inner === "bars-h") {
+    for (let i = 0; i < 3; i++) parts.push(`<rect x="${bx}" y="${svgNum(by + i + 0.15)}" width="3" height="0.7" rx="0.35" fill="${eyeInnerFill}"/>`);
+  }
+  else if (inner === "bars-v") {
+    for (let i = 0; i < 3; i++) parts.push(`<rect x="${svgNum(bx + i + 0.15)}" y="${by}" width="0.7" height="3" rx="0.35" fill="${eyeInnerFill}"/>`);
+  }
+  else if (inner === "cross") parts.push(`<rect x="${bx + 1}" y="${by}" width="1" height="3" fill="${eyeInnerFill}"/><rect x="${bx}" y="${by + 1}" width="3" height="1" fill="${eyeInnerFill}"/>`);
+  else if (inner === "star") parts.push(`<polygon points="${starPointsStr(bcx, bcy, 1.5, 0.54)}" fill="${eyeInnerFill}"/>`);
+  else if (inner === "triangle") parts.push(`<polygon points="${bcx},${by + 0.15} ${bx + 2.85},${by + 2.85} ${bx + 0.15},${by + 2.85}" fill="${eyeInnerFill}"/>`);
+  else if (inner === "ring") {
+    parts.push(`<circle cx="${bcx}" cy="${bcy}" r="1.5" fill="${eyeInnerFill}"/>`);
+    parts.push(`<circle cx="${bcx}" cy="${bcy}" r="0.78" fill="${sepFill}"/>`);
+  }
+  else parts.push(`<rect x="${bx}" y="${by}" width="3" height="3" fill="${eyeInnerFill}"/>`);
+  return parts;
+}
+
 /* ----- SVG export ----- */
 function buildSVG() {
   const qr = buildQR();
@@ -1193,31 +1682,20 @@ function buildSVG() {
   const eyeInnerFill = design.eyeMatch ? fill : design.eyeInnerColor;
   if (!design.transparent) parts.push(`<rect x="0" y="0" width="${total}" height="${total}" fill="${design.bg}"/>`);
   // Modules.
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
-      const x = c + q, y = r + q;
-      if (design.module === "dots") parts.push(`<circle cx="${x + 0.5}" cy="${y + 0.5}" r="0.5" fill="${fill}"/>`);
-      else if (design.module === "rounded") parts.push(`<rect x="${x}" y="${y}" width="1" height="1" rx="0.28" fill="${fill}"/>`);
-      else parts.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${fill}"/>`);
+  if (design.module === "bars-h" || design.module === "bars-v") {
+    parts.push(...svgBarRuns(qr, n, q, fill, design.module === "bars-h"));
+  } else {
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
+        parts.push(svgBodyCell(design.module, c + q, r + q, fill));
+      }
     }
   }
-  // Eyes (SVG: outer shape, bg separator, inner shape).
+  // Eyes (SVG: outer frame, separator, inner eyeball).
   const eyeOrigins = [ [q, q], [q + n - 7, q], [q, q + n - 7] ];
   for (const [ex, ey] of eyeOrigins) {
-    if (design.eyeOuter === "circle") {
-      parts.push(`<circle cx="${ex + 3.5}" cy="${ey + 3.5}" r="3.5" fill="${eyeFill}"/>`);
-      parts.push(`<circle cx="${ex + 3.5}" cy="${ey + 3.5}" r="2.5" fill="${design.transparent ? "none" : design.bg}" ${design.transparent ? 'fill-opacity="0"' : ""}/>`);
-    } else if (design.eyeOuter === "rounded") {
-      parts.push(`<rect x="${ex}" y="${ey}" width="7" height="7" rx="1.4" fill="${eyeFill}"/>`);
-      parts.push(`<rect x="${ex + 1}" y="${ey + 1}" width="5" height="5" rx="1" fill="${design.transparent ? "none" : design.bg}" ${design.transparent ? 'fill-opacity="0"' : ""}/>`);
-    } else {
-      parts.push(`<rect x="${ex}" y="${ey}" width="7" height="7" fill="${eyeFill}"/>`);
-      parts.push(`<rect x="${ex + 1}" y="${ey + 1}" width="5" height="5" fill="${design.transparent ? "none" : design.bg}" ${design.transparent ? 'fill-opacity="0"' : ""}/>`);
-    }
-    if (design.eyeInner === "circle") parts.push(`<circle cx="${ex + 3.5}" cy="${ey + 3.5}" r="1.5" fill="${eyeInnerFill}"/>`);
-    else if (design.eyeInner === "rounded") parts.push(`<rect x="${ex + 2}" y="${ey + 2}" width="3" height="3" rx="0.7" fill="${eyeInnerFill}"/>`);
-    else parts.push(`<rect x="${ex + 2}" y="${ey + 2}" width="3" height="3" fill="${eyeInnerFill}"/>`);
+    parts.push(...svgEye(design.eyeOuter, ex, ey, eyeFill, eyeInnerFill, design.bg, design.transparent));
   }
   // Logo.
   if (logoImg && logoDataUrl) {
@@ -1301,9 +1779,11 @@ $("#tplSave").addEventListener("click", async () => {
   const name = $("#tplName").value.trim();
   if (!name) { alert("Give the template a name first."); return; }
   try {
-    await DB.create("templates", { name, design: templateDesign() });
+    const row = await DB.create("templates", { name, design: templateDesign() });
     $("#tplName").value = "";
     await refreshCache(); refreshTemplates();
+    // Select the template just saved, so Apply / Duplicate / Delete act on it.
+    if (row && row.id) $("#tplList").value = String(row.id);
   } catch (err) { alert("Error: " + err.message); }
 });
 $("#tplApply").addEventListener("click", async () => {
@@ -1764,6 +2244,7 @@ async function init() {
   // If there is no data at all (fresh browser), offer demo data but do
   // not auto-load it — the banner explains how to load it.
   await refreshCache();
+  buildShapeGrids();
   readDesignFromControls();
   refreshTemplates();
   renderOverview();
